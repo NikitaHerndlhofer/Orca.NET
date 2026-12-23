@@ -1,6 +1,8 @@
 # Orca.NET
 
-[![Verify Orca.NET](https://github.com/NikitaHerndlhofer/Orca.NET/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/NikitaHerndlhofer/Orca.NET/actions/workflows/verify.yml)
+![Verify Orca.NET](https://github.com/NikitaHerndlhofer/Orca.NET/actions/workflows/verify.yml/badge.svg?branch=main)
+
+
 [Latest release](https://github.com/NikitaHerndlhofer/Orca.NET/releases/latest) · [Shortcuts](#keyboard-shortcuts) · [Language support](#language-support) · [MIT license](LICENSE)
 
 **Follow a method call across your .NET solution without leaving [Orca Desktop](https://orca.dev).** Preview implementations, jump to declarations, and find callers in read-only views for C#, Razor, F#, Visual Basic, and XAML.
@@ -41,15 +43,17 @@ Restore your project dependencies, then Cmd-click a method call. Roslyn loads on
 
 ## Keyboard shortcuts
 
-| Action | macOS | Windows and Linux |
-| --- | --- | --- |
-| Follow a symbol | ⌘ Click | Ctrl + Click |
-| Go to declaration | ⌘ B or F12 | Ctrl + B or F12 |
-| Go to implementation | ⌥ ⌘ B | Ctrl + Alt + B |
-| Find references | ⇧ F12 or ⌥ F7 | Shift + F12 or Alt + F7 |
-| Peek declaration | ⌥ F12 | Alt + F12 |
-| File outline | ⇧ ⌘ O | Ctrl + Shift + O |
-| Quick Open | ⌘ P | Ctrl + P |
+
+| Action               | macOS         | Windows and Linux       |
+| -------------------- | ------------- | ----------------------- |
+| Follow a symbol      | ⌘ Click       | Ctrl + Click            |
+| Go to declaration    | ⌘ B or F12    | Ctrl + B or F12         |
+| Go to implementation | ⌥ ⌘ B         | Ctrl + Alt + B          |
+| Find references      | ⇧ F12 or ⌥ F7 | Shift + F12 or Alt + F7 |
+| Peek declaration     | ⌥ F12         | Alt + F12               |
+| File outline         | ⇧ ⌘ O         | Ctrl + Shift + O        |
+| Quick Open           | ⌘ P           | Ctrl + P                |
+
 
 In C#, a modified click looks for implementations first and falls back to the declaration. Hold **Shift** as well to go straight to the declaration. In the other readers, a modified click follows the declaration.
 
@@ -57,19 +61,21 @@ Right-click a symbol for the navigation menu. When multiple matches appear, use 
 
 ## Language support
 
-| View | What you can follow |
-| --- | --- |
-| **C#** | Roslyn definitions, implementations, references, and solution symbols |
+
+| View                 | What you can follow                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| **C#**               | Roslyn definitions, implementations, references, and solution symbols                         |
 | **Razor and Blazor** | Component tags to `.razor` files and parameters to properties in the component or code-behind |
-| **F#** | Type, module, function, and member declarations in `.fs`, `.fsi`, and `.fsx` files |
-| **Visual Basic** | Case-insensitive lookup of classes, modules, procedures, and properties |
-| **XAML and AXAML** | Typed bindings through `x:DataType` and event handlers in code-behind |
+| **F#**               | Type, module, function, and member declarations in `.fs`, `.fsi`, and `.fsx` files            |
+| **Visual Basic**     | Case-insensitive lookup of classes, modules, procedures, and properties                       |
+| **XAML and AXAML**   | Typed bindings through `x:DataType` and event handlers in code-behind                         |
+
 
 Quick Open searches filenames and paths. Prefix a query with `#` to search solution symbols in C# or declarations in the current file in the other readers.
 
 **Cross-language matches are candidates.** Roslyn identifies the C# interface at a call site. Orca.NET then looks for matching F# interface blocks and Visual Basic `Implements` clauses. Check the preview when names overlap.
 
-<details>
+<details class="orca-details">
 <summary>Highlighting and navigation limits</summary>
 
 Standalone C# files and scripts support syntax highlighting. Source highlighting also covers `.cake`, MSBuild projects, props and targets, solutions and filters, resources, XML configuration, and EditorConfig.
@@ -82,7 +88,7 @@ The other readers search saved files in the local workspace and need Orca to sup
 
 [Reader startup measurements](docs/reader-startup.md) · [6,003-file benchmark](docs/navigation-performance.md) · [Verification guide](.cursor/skills/verify-orca-dotnet/SKILL.md)
 
-<details>
+<details class="orca-details">
 <summary>Build and install from source</summary>
 
 Install Node.js 20 or later in addition to the prerequisites above. Run these commands from the repository root on the machine where you use Orca.
@@ -101,7 +107,7 @@ Rebuild after changing SDK major versions.
 
 </details>
 
-<details>
+<details class="orca-details">
 <summary>Verify a checkout</summary>
 
 Run `npm run verify` with Node, npm, Git, the .NET SDK, and the Orca CLI. The command builds a disposable copy, checks the shipped files for drift, validates both packages, and runs the browser and worker tests. It leaves logs and screenshots in `.orca/verify/run-*`.
