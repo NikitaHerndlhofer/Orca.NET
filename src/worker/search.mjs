@@ -2,8 +2,8 @@ import path from 'node:path'
 import { lstatSync, watch } from 'node:fs'
 import { indexWorkspace } from './workspace.mjs'
 
-export function workspaceIndex(root, onRestore) {
-  let index, knownSources, restoreTimer, activeRestores = 0
+export function workspaceIndex(root, onRestore, subscribe = watch) {
+  let index, inventorySnapshot, knownSources, restoreTimer, activeRestores = 0
   const sizes = new Map()
   let signatures = new Map()
   const assets = new Set(), targets = new Set()
@@ -47,14 +47,26 @@ export function workspaceIndex(root, onRestore) {
         const pending = indexWorkspace(root).then(inventory => {
           // A watcher event or newer read can supersede a scan while readdir is pending.
           if (index !== pending) return state.read()
+          // Directory-level notifications also arrive for saves. Keep the sorted
+          // paths and search keys only after a new scan confirms every path.
+          if (inventorySnapshot && inventory.paths.length === inventorySnapshot.paths.length &&
+              inventory.paths.every((name, i) => name === inventorySnapshot.paths[i])) {
+            inventorySnapshot.signatures = watcher ? signatures : null
+            delete inventorySnapshot.related
+            knownSources ??= new Set(inventory.files)
+            return inventorySnapshot
+          }
           if (knownSources && (inventory.files.length !== knownSources.size ||
-              inventory.files.some(file => !knownSources.has(file)))) {
+              inventory.files.some(file => !knownSources.has(file)) ||
+              inventory.projects.length !== inventorySnapshot.projects.length ||
+              inventory.solutions.length !== inventorySnapshot.solutions.length)) {
             state.membership++
             state.generation++
             state.owners.clear()
           }
           knownSources = new Set(inventory.files)
-          return { ...inventory, sizes, signatures: watcher ? signatures : null }
+          inventorySnapshot = { ...inventory, sizes, signatures: watcher ? signatures : null }
+          return inventorySnapshot
         }).catch((error) => {
           if (index === pending) index = null
           throw error
@@ -70,7 +82,7 @@ export function workspaceIndex(root, onRestore) {
   }
   let watcher
   try {
-    watcher = watch(root, { recursive: true, persistent: false }, (event, name) => {
+    watcher = subscribe(root, { recursive: true, persistent: false }, (event, name) => {
       // NuGet updates one assets file per project. Reload once the writes settle.
       if (name && path.basename(name) === 'project.assets.json') {
         assets.add(path.resolve(root, name))
@@ -98,10 +110,12 @@ export function workspaceIndex(root, onRestore) {
         }
       }
       const projectChange = !name || /\.(?:csproj|slnx?|props|targets|projitems)$/i.test(name)
-      if (projectChange || event === 'rename' || source)
-        state.invalidate(
-          projectChange || source || (event === 'rename' && !path.extname(name)),
-        )
+      if (projectChange || event === 'rename' || source) {
+        // Without a project, membership depends only on the next inventory.
+        // Existing projects may have changed their compile items in place.
+        const hasProjects = inventorySnapshot?.projects.length || inventorySnapshot?.solutions.length
+        state.invalidate(Boolean(hasProjects && (projectChange || source || !path.extname(name))))
+      }
     })
     watcher.on('error', () => {
       watcher.close()

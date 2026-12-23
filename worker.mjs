@@ -4490,8 +4490,8 @@ import { fileURLToPath, pathToFileURL as pathToFileURL2 } from "node:url";
 // src/worker/search.mjs
 import path5 from "node:path";
 import { lstatSync, watch } from "node:fs";
-function workspaceIndex(root, onRestore) {
-  let index, knownSources, restoreTimer, activeRestores = 0;
+function workspaceIndex(root, onRestore, subscribe = watch) {
+  let index, inventorySnapshot, knownSources, restoreTimer, activeRestores = 0;
   const sizes = /* @__PURE__ */ new Map();
   let signatures = /* @__PURE__ */ new Map();
   const assets = /* @__PURE__ */ new Set(), targets = /* @__PURE__ */ new Set();
@@ -4534,13 +4534,20 @@ function workspaceIndex(root, onRestore) {
         if (fresh) sizes.clear();
         const pending2 = indexWorkspace(root).then((inventory) => {
           if (index !== pending2) return state.read();
-          if (knownSources && (inventory.files.length !== knownSources.size || inventory.files.some((file) => !knownSources.has(file)))) {
+          if (inventorySnapshot && inventory.paths.length === inventorySnapshot.paths.length && inventory.paths.every((name, i) => name === inventorySnapshot.paths[i])) {
+            inventorySnapshot.signatures = watcher ? signatures : null;
+            delete inventorySnapshot.related;
+            knownSources ??= new Set(inventory.files);
+            return inventorySnapshot;
+          }
+          if (knownSources && (inventory.files.length !== knownSources.size || inventory.files.some((file) => !knownSources.has(file)) || inventory.projects.length !== inventorySnapshot.projects.length || inventory.solutions.length !== inventorySnapshot.solutions.length)) {
             state.membership++;
             state.generation++;
             state.owners.clear();
           }
           knownSources = new Set(inventory.files);
-          return { ...inventory, sizes, signatures: watcher ? signatures : null };
+          inventorySnapshot = { ...inventory, sizes, signatures: watcher ? signatures : null };
+          return inventorySnapshot;
         }).catch((error) => {
           if (index === pending2) index = null;
           throw error;
@@ -4556,7 +4563,7 @@ function workspaceIndex(root, onRestore) {
   };
   let watcher;
   try {
-    watcher = watch(root, { recursive: true, persistent: false }, (event, name) => {
+    watcher = subscribe(root, { recursive: true, persistent: false }, (event, name) => {
       if (name && path5.basename(name) === "project.assets.json") {
         assets.add(path5.resolve(root, name));
         scheduleRestore();
@@ -4584,10 +4591,10 @@ function workspaceIndex(root, onRestore) {
         }
       }
       const projectChange = !name || /\.(?:csproj|slnx?|props|targets|projitems)$/i.test(name);
-      if (projectChange || event === "rename" || source2)
-        state.invalidate(
-          projectChange || source2 || event === "rename" && !path5.extname(name)
-        );
+      if (projectChange || event === "rename" || source2) {
+        const hasProjects = inventorySnapshot?.projects.length || inventorySnapshot?.solutions.length;
+        state.invalidate(Boolean(hasProjects && (projectChange || source2 || !path5.extname(name))));
+      }
     });
     watcher.on("error", () => {
       watcher.close();

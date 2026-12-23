@@ -118,3 +118,36 @@ test('a scan invalidated before it finishes cannot give readers a detached inven
   assert.deepEqual(current.files, ['Before.cs'])
   assert.equal(await initial, current)
 })
+
+test('a nameless save refreshes content but preserves unchanged paths and catches new sources', async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'orca-coarse-')))
+  t.after(() => rm(root, {recursive:true,force:true}))
+  const file = path.join(root,'First.cs')
+  await writeFile(file,'class A {}')
+  let notify
+  const cache = workspaceIndex(root, undefined, (_root, _options, handler) => {
+    notify = handler
+    return { on() {}, close() {} }
+  })
+  t.after(()=>cache.close())
+  const first = await cache.read()
+  const membership = cache.membership
+  await candidates(root,first,fileHint('class A {}'))
+  const changed = 'class DifferentLength {}'
+  await writeFile(file,changed)
+  notify('rename',null)
+  assert.equal(await cache.read(),first)
+  assert.equal(cache.membership,membership)
+  assert.equal((await candidates(root,first,fileHint(changed)))[0].matches,true)
+  await writeFile(path.join(root,'Second.cs'),'class B {}')
+  notify('rename',null)
+  assert.deepEqual((await cache.read()).files,['First.cs','Second.cs'])
+  assert.ok(cache.membership>membership)
+  await writeFile(path.join(root,'Demo.csproj'),'<Project />')
+  notify('rename',null)
+  const projects = await cache.read()
+  assert.deepEqual(projects.projects,['Demo.csproj'])
+  const beforeEdit = cache.membership
+  notify('change',null)
+  assert.ok(cache.membership>beforeEdit)
+})
