@@ -52,6 +52,7 @@ for (const name of [
   'syntaxes',
   'licenses',
   'THIRD_PARTY_NOTICES.md',
+  'docs/navigation.gif',
   'docs/peek-references.png',
   'docs/quick-open.png',
 ])
