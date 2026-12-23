@@ -5,6 +5,7 @@ import { indexWorkspace } from './workspace.mjs'
 export function workspaceIndex(root, onRestore) {
   let index, knownSources, restoreTimer, activeRestores = 0
   const sizes = new Map()
+  let signatures = new Map()
   const assets = new Set(), targets = new Set()
   function scheduleRestore() {
     clearTimeout(restoreTimer)
@@ -36,6 +37,7 @@ export function workspaceIndex(root, onRestore) {
         knownSources = null
       }
       state.generation++
+      signatures = new Map()
       sizes.clear()
       index = null
     },
@@ -53,7 +55,7 @@ export function workspaceIndex(root, onRestore) {
             }
             knownSources = new Set(inventory.files)
           }
-          return { ...inventory, sizes }
+          return { ...inventory, sizes, signatures: watcher ? signatures : null }
         }).catch((error) => {
           if (index === pending) index = null
           throw error
@@ -78,6 +80,10 @@ export function workspaceIndex(root, onRestore) {
       }
       if (name && /\.nuget\.g\.(props|targets)$/i.test(name)) return
       if (name && /(?:^|[/\\])(?:\.git|\.orca|bin|obj|node_modules|packages)(?:[/\\]|$)/.test(name)) return
+      if (name && /\.(?:csx?|fs[ix]?|vb|razor|cshtml|a?xaml)$/i.test(name)) {
+        signatures.delete(path.normalize(name))
+        signatures.epoch = (signatures.epoch || 0) + 1
+      }
       const source = name && /\.csx?$/i.test(name)
       // Some watchers report a rewrite of an existing source file as a rename.
       if (source && knownSources?.has(path.normalize(name))) {

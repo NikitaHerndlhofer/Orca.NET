@@ -1,4 +1,4 @@
-import './review-grammars.mjs'
+import { contributions } from './review-grammars.mjs'
 import { build } from 'esbuild'
 import { csharpParser } from './csharp-parser.mjs'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
@@ -15,6 +15,12 @@ const assets = [
     outfile: 'editor/bundle.js',
     format: 'esm',
     minify: true,
+  }),
+  await build({
+    ...shared,
+    entryPoints: ['src/editor/main.js'],
+    alias: {'@codincod/codemirror-lang-csharp':'./src/editor/languages.js'},
+    outfile: 'editor/languages.js', format: 'esm', minify: true,
   }),
   await build({
     ...shared,
@@ -38,6 +44,7 @@ try {
 for (const name of [
   'orca-plugin.json',
   'editor/bundle.js',
+  'editor/languages.js',
   'worker.mjs',
   'server/dotnet-tools.json',
   'README.md',
@@ -49,19 +56,23 @@ for (const name of [
   'docs/quick-open.png',
 ])
   await cp(name, path.join(out, name), { recursive: true })
-// Orca serves HTML frames from its own origin. Keep styles and the sidebar script
-// in the entry document so both the isolated and sandboxed frame loaders can use them.
-for (const dir of ['editor']) {
-  await mkdir(path.join(out, dir), { recursive: true })
-  const entry = path.join(out, dir, 'index.html')
-  let html = await readFile(path.join(dir, 'template.html'), 'utf8')
-  for (const [link, href] of html.matchAll(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g)) {
-    const css = await readFile(path.join(dir, href), 'utf8')
-    html = html.replace(link, () => '<style>' + css + '</style>')
-  }
-  await writeFile(path.join(dir, 'index.html'), html)
-  await writeFile(entry, html)
+const manifest = JSON.parse(await readFile('orca-plugin.json','utf8'))
+const startup = await readFile('src/editor/first-screen.js','utf8')
+let template = await readFile('editor/template.html','utf8')
+template = template.replace('<script src="./first-screen.js"></script>', () => '<script>'+startup+'</script>')
+for (const [link, href] of template.matchAll(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g)) {
+  const css = await readFile(path.join('editor',href),'utf8')
+  template = template.replace(link, () => '<style>'+css+'</style>')
 }
+for (const editor of manifest.contributes.customEditors) {
+  const language = editor.id.split('-')[0]
+  const html = language === 'csharp' ? template : template.replace('data-language="cs"', 'data-language="'+language+'"')
+    .replaceAll('C#',editor.title).replace('./bundle.js','./languages.js')
+  await writeFile(editor.entry,html)
+  await writeFile(path.join(out,editor.entry),html)
+}
+if (JSON.stringify(manifest.contributes.syntaxes.slice(1)) !== JSON.stringify(contributions))
+  throw Error('Update the grammar entries in orca-plugin.json')
 const packages = new Set(
   assets
     .flatMap((a) => Object.keys(a.metafile.inputs))

@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="./modern.css" />
     <link rel="stylesheet" href="./editor.css" />
   </head>
-  <body>
+  <body data-language="cs">
     <header id="bar">
       <nav id="crumbs" aria-label="File breadcrumb"></nav>
       <button id="connect">Connect this file</button>
@@ -24,7 +24,7 @@
       </button>
     </header>
     <div id="commands" role="menu" aria-label="C# navigation" hidden></div>
-    <main id="editor" aria-label="C# source editor"></main>
+    <main id="editor" aria-label="C# source editor"><pre id="first-screen"></pre></main>
     <dialog id="picker" aria-labelledby="heading">
       <h2 id="heading"></h2>
       <input id="query" aria-label="Filter by workspace path" placeholder="Filter by workspace path" />
@@ -36,6 +36,7 @@
       <header><h2 id="external-title"></h2><button id="external-close">Close</button></header>
       <div id="external-source"></div>
     </dialog>
+    <script src="./first-screen.js"></script>
     <script type="module" src="./bundle.js"></script>
   </body>
 </html>

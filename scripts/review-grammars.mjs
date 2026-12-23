@@ -37,6 +37,17 @@ const json = [
   match('constant.numeric.json',raw`-?\b\d+(?:\.\d+)?(?:[Ee][-+]?\d+)?\b`),
 ]
 const entries = [
+  ['fsharp','F#','source.fsharp','.fs .fsi .fsx',[
+    span('comment.block.fsharp',raw`\(\*`,raw`\*\)`), match('comment.line.fsharp','//.*$'),
+    span('string.quoted.triple.fsharp','"""','"""'),span('string.quoted.double.fsharp','"','"',[match('constant.character.escape.fsharp',raw`\\.`)]),
+    match('keyword.control.fsharp',raw`\b(?:namespace|open|module|let|rec|type|member|val|abstract|override|static|mutable|if|then|else|match|with|function|fun|interface|inherit|new|do|for|in|yield|return|try|finally|use|and|of|as|true|false|null)\b`),
+    match('entity.name.type.fsharp',raw`\b[A-Z]\w*`),match('constant.numeric.fsharp',raw`\b\d+\b`),
+  ]],
+  ['visual-basic','Visual Basic','source.vbnet','.vb',[
+    match('comment.line.vb', "'.*$"),span('string.quoted.double.vb','"','"',[match('constant.character.escape.vb','""')]),
+    match('keyword.control.vb',raw`(?i)\b(?:Class|End|Sub|Function|Property|Interface|Implements|Inherits|Module|Imports|Namespace|Partial|Public|Private|Protected|Friend|Shared|Dim|As|New|String|Integer|Boolean|If|Then|Else|Return|For|Each|In|Next|True|False|Nothing|Get|Set|ByVal|ByRef|Async|Await|Overrides|Enum|Structure)\b`),
+    match('constant.numeric.vb',raw`\b\d+\b`),
+  ]],
   ['solution-filter','Solution Filter','source.json.slnf','.slnf',json],
   ['editorconfig','EditorConfig','source.editorconfig','.editorconfig',[
     match('comment.line', '^[ \\t]*[#;].*$'),match('entity.name.section', '^\\[.*\\]'),

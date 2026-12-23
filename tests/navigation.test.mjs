@@ -60,6 +60,9 @@ test('read-only C# reader navigates a two-project solution using clicks and shor
   await editor.waitFor()
   assert.equal(await editor.getAttribute('contenteditable'),'false')
   const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
+  assert.equal(await page.locator('#connect').textContent(),'Load Roslyn')
+  assert.equal(await page.locator('.cs-sem-method').count(),0)
+  await page.locator('#connect').click()
   const symbol = page.locator('.cs-sem-method').filter({hasText:/^Greet$/})
   await symbol.click({modifiers:[mod]})
   const results = page.getByRole('option')

@@ -107,3 +107,21 @@ let handle (context: RequestContext) (p: ImplementationParams) = async {
         | None -> return [||], LspWorkspaceUpdate.Empty
     | _ -> return [||], LspWorkspaceUpdate.Empty
 }
+
+// A source-language implementation must name the same contract as the C# call.
+let contract (context: RequestContext) (p: ImplementationParams) = async {
+    let! folder, _ = context.LoadWorkspaceFolder(p.TextDocument.Uri)
+    let! names = async {
+        match folder with
+        | None -> return [||]
+        | Some wf ->
+            let! resolved = workspaceFolderDocumentSymbol AnyDocument p.TextDocument.Uri p.Position wf
+            match resolved with
+            | Some ((:? INamedTypeSymbol as t), _, _) when t.TypeKind = TypeKind.Interface ->
+                return [| t.Name |]
+            | Some (symbol, _, _) when symbol.ContainingType <> null && symbol.ContainingType.TypeKind = TypeKind.Interface ->
+                return [| symbol.ContainingType.Name; symbol.Name |]
+            | _ -> return [||]
+    }
+    return names, LspWorkspaceUpdate.Empty
+}

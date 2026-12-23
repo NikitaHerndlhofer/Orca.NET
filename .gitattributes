@@ -2,3 +2,8 @@
 /editor/bundle.js text eol=lf linguist-generated
 /editor/index.html text eol=lf linguist-generated
 /THIRD-PARTY-NOTICES.txt text eol=lf linguist-generated -whitespace
+/editor/languages.js text eol=lf linguist-generated
+/editor/fs.html text eol=lf linguist-generated
+/editor/razor.html text eol=lf linguist-generated
+/editor/vb.html text eol=lf linguist-generated
+/editor/xaml.html text eol=lf linguist-generated

@@ -61,6 +61,7 @@ let startServer args =
         let calls, notifications = Server.configureRpcTransport config actor rpc
         calls
         |> Map.add "textDocument/implementation" (readOnly Implementation.handle actor)
+        |> Map.add "orca/contract" (readOnly Implementation.contract actor)
         |> Map.add "orca/documentOwner" (readOnly documentOwner actor)
         |> Map.add "orca/externalDefinition" (readOnly ExternalDefinition.handle actor)
         |> Map.add "orca/workspaceSymbolPage" (readOnly WorkspaceSymbols.page actor)

@@ -12,6 +12,7 @@ import { dotnet, roslynHostArgs } from './workspace.mjs'
 export class Roslyn {
   constructor(options) {
     this.documents = new Map()
+    this.pending = 0
     this.ready = this.start(options).catch((error) => {
       if (!this.closed) {
         this.closed = true
@@ -118,10 +119,12 @@ export class Roslyn {
     const source = new CancellationTokenSource()
     const cancel = () => source.cancel()
     signal?.addEventListener('abort', cancel, { once: true })
+    this.pending++
     try {
       return await this.rpc.sendRequest(method, params, source.token)
     } finally {
       signal?.removeEventListener('abort', cancel)
+      this.pending--
       source.dispose()
     }
   }

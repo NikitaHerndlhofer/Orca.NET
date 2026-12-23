@@ -1,0 +1,44 @@
+{
+  "scopeName": "source.fsharp",
+  "patterns": [
+    {
+      "name": "comment.block.fsharp",
+      "begin": "\\(\\*",
+      "end": "\\*\\)",
+      "patterns": []
+    },
+    {
+      "name": "comment.line.fsharp",
+      "match": "//.*$"
+    },
+    {
+      "name": "string.quoted.triple.fsharp",
+      "begin": "\"\"\"",
+      "end": "\"\"\"",
+      "patterns": []
+    },
+    {
+      "name": "string.quoted.double.fsharp",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.fsharp",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.fsharp",
+      "match": "\\b(?:namespace|open|module|let|rec|type|member|val|abstract|override|static|mutable|if|then|else|match|with|function|fun|interface|inherit|new|do|for|in|yield|return|try|finally|use|and|of|as|true|false|null)\\b"
+    },
+    {
+      "name": "entity.name.type.fsharp",
+      "match": "\\b[A-Z]\\w*"
+    },
+    {
+      "name": "constant.numeric.fsharp",
+      "match": "\\b\\d+\\b"
+    }
+  ]
+}

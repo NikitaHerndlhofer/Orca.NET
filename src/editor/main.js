@@ -14,6 +14,8 @@ import { quickOpen } from '../quick-open.js'
 import { fileHint } from '../file-hint.mjs'
 import { peekField, showPeek, closePeek } from './peek.js'
 
+const sourceMode = document.body.dataset.language !== 'cs'
+let identity, active = false
 const readerSetup = [lineNumbers(), highlightActiveLine(), drawSelection(), bracketMatching(), keymap.of([...searchKeymap, ...defaultKeymap])]
 const $ = (id) => document.getElementById(id)
 const status = (message) => {
@@ -73,6 +75,7 @@ const colors = HighlightStyle.define([
   { tag: [tags.string, tags.character, tags.regexp], color: 'var(--string)' },
   { tag: tags.number, color: 'var(--number)' },
   { tag: tags.comment, color: 'var(--comment)' },
+  { tag: tags.attributeName, color: 'var(--function)' },
   { tag: [tags.meta, tags.processingInstruction], color: 'var(--keyword)' },
 ])
 // Keep the unchanged text on either side of an outside edit so CodeMirror can
@@ -132,12 +135,13 @@ function recover(error) {
   $('connect').textContent = 'Reconnect'
 }
 async function feature(method, params = {}, signal, retry = true) {
+  if (sourceMode) await identity
   if (!bound) return null
   const current = revision, binding = bound
   try {
-    await sync()
+    if (!sourceMode) await sync()
     if (binding !== bound || revision !== current) return null
-    const result = await call('feature', { method, params, revision: current }, { signal })
+    const result = await call(sourceMode ? 'sourceFeature' : 'feature', { method, params, revision: current }, { signal })
     if (binding !== bound || revision !== current) return null
     if (!result?.transfer) return result
     let json = ''
@@ -168,6 +172,7 @@ function cancelColors() {
   colored = null
 }
 function colorViewport(scrolling = false) {
+  if (sourceMode) return
   const doc = view.state.doc
   const { from, to } = view.viewport
   if (scrolling && colored?.doc === doc && colored.from <= from && colored.to >= to) return
@@ -316,6 +321,13 @@ async function attach(response, path, target) {
   }
 }
 async function connect(afterBind, command) {
+  if (sourceMode) {
+    await identity
+    if (bound && afterBind) return afterBind()
+    return
+  }
+  active = true
+  diskHint ??= fileHint(view.state.doc.toString())
   if (!bound && !autoConnection) prepareOnDemand()
   if (autoConnection && !bound) {
     status('Connecting to the workspace…')
@@ -468,11 +480,12 @@ function wordRange(state, position) {
 async function findLocations(method, label, position, step, peek, includeDeclaration = true) {
   navigationRequest?.abort()
   const request = (navigationRequest = new AbortController())
+  if (sourceMode && method === 'implementationOrDefinition') label = 'Definitions'
   const progress = 'Finding ' + label.toLowerCase() + '…'
   status(progress)
   // Keep both lookups under the same cancellation token and captured position.
   const preferImplementation = method === 'implementationOrDefinition'
-  if (preferImplementation) method = 'implementation'
+  if (preferImplementation) method = sourceMode ? 'definition' : 'implementation'
   let results = await feature(
     method,
     {
@@ -481,7 +494,7 @@ async function findLocations(method, label, position, step, peek, includeDeclara
     },
     request.signal,
   )
-  if (preferImplementation && results?.length === 0 && !request.signal.aborted &&
+  if (preferImplementation && method === 'implementation' && results?.length === 0 && !request.signal.aborted &&
       navigationRequest === request && (!step || step.active())) {
     method = 'definition'
     label = 'Definitions'
@@ -497,7 +510,7 @@ async function findLocations(method, label, position, step, peek, includeDeclara
   }
   if (results.length === 0) {
     if (!step) closePeek(view)
-    status('No source ' + label.toLowerCase() + ' found in ' + bound.target)
+    status('No source ' + label.toLowerCase() + ' found in ' + (bound.target || 'the workspace'))
     return
   }
   status('')
@@ -572,7 +585,7 @@ async function fileOutline() {
 }
 function openSearch() {
   quickOpen(async (name, input, options) => {
-    if (name === 'search' && input.query.startsWith('#') && !bound) {
+    if (!sourceMode && name === 'search' && input.query.startsWith('#') && !bound) {
       if (!autoConnection) prepareOnDemand()
       await autoConnection
       options?.signal?.throwIfAborted()
@@ -597,7 +610,7 @@ function menu(x, y) {
   box.replaceChildren()
   for (const [label, fn] of [
     ...actions,
-    [bound ? 'Change connected file…' : 'Connect this file…', connect],
+    ...(sourceMode ? [] : [[bound ? 'Change connected file…' : 'Connect this file…', connect]]),
   ]) {
     const button = document.createElement('button')
     button.setAttribute('role', 'menuitem')
@@ -651,8 +664,9 @@ const shortcut = (key, fn) => ({
   },
 })
 async function start() {
-  session = await orca.document.session()
-  diskHint = fileHint(session.value)
+  session = await (window.readerSession || orca.document.session())
+  delete window.readerSession
+  $('first-screen')?.remove()
   let initialLocationPending = true
   view = new EditorView({
     parent: $('editor'),
@@ -709,7 +723,7 @@ async function start() {
           if (update.viewportChanged && !update.docChanged) colorViewport(true)
           if (!update.docChanged) return
           revision++
-          if (bound) {
+          if (bound && !sourceMode) {
             sync().catch(showError)
             colorViewport()
           }
@@ -720,13 +734,13 @@ async function start() {
   const preparation = new AbortController()
   let retryAfter = 0, connectionTimer, reconnecting
   session.onReplace((value) => {
-    const previousHash = diskHint.hash
-    diskHint = fileHint(value)
+    const previousHash = diskHint?.hash
+    diskHint = active ? fileHint(value) : null
     const doc = view.state.toText(value)
     view.dispatch({
       changes: replacementChange(view.state.doc, doc),
     })
-    if (!bound && diskHint.hash !== previousHash) prepareVisibleTab()
+    if (active && !bound && diskHint.hash !== previousHash) prepareVisibleTab()
   })
   $('connect').onclick = run(() => connect())
   $('quick').onclick = openSearch
@@ -792,10 +806,23 @@ async function start() {
     }
   }
   onEditorEvent('destination', ({ hash, range }) => {
-    if (!bound && diskHint.hash === hash) revealInitial(range)
+    if (!bound && diskHint?.hash === hash) revealInitial(range)
   })
-  onEditorEvent('reveal', (p) => reveal(p.range))
+  onEditorEvent('reveal', (p) => {
+    reveal(p.range)
+    if (!sourceMode && !bound) prepareOnDemand()
+  })
   onEditorEvent('refresh', () => colorViewport())
+  onEditorEvent('idle', () => {
+    if (!bound || sourceMode) return
+    active = false
+    bound = null
+    sent = -1
+    cancelColors()
+    lease?.abort()
+    $('connect').hidden = false
+    $('connect').textContent = 'Load Roslyn'
+  })
   onEditorEvent('disconnected', ({ reason }) => {
     if (!bound) return
     cancelColors()
@@ -806,6 +833,9 @@ async function start() {
     if ($('recover').hidden) scheduleConnectionRetry()
   })
   prepareOnDemand = (retry = false, force = false) => {
+    if (sourceMode) return identity
+    active = true
+    diskHint ??= fileHint(view.state.doc.toString())
     if (autoConnection || bound || preparation.signal.aborted || $('picker').open) return autoConnection
     if (!force && Date.now() < retryAfter) return
     if (diskHint) {
@@ -864,7 +894,7 @@ async function start() {
     }
   }
   function prepareVisibleTab() {
-    void ensureConnection(true)
+    if (active && !sourceMode) void ensureConnection(true)
   }
   document.addEventListener('visibilitychange', prepareVisibleTab, { signal: preparation.signal })
   window.addEventListener('focus', prepareVisibleTab, { signal: preparation.signal })
@@ -879,7 +909,30 @@ async function start() {
     frameVisible = entry.isIntersecting
     if (frameVisible) prepareVisibleTab()
   })
+  identity = call('reader').then(info => {
+    if (preparation.signal.aborted) return
+    if (sourceMode) {
+      $('connect').hidden = true
+      if (!info?.workspaceId) return status('Navigation needs a local file with document identity.')
+      bound = info
+      $('crumbs').textContent = info.path
+      revealInitial(info.range)
+    } else if (info?.pending) {
+      active = true
+      prepareVisibleTab()
+    }
+  }).catch(showError)
+  if (!sourceMode) {
+    $('connect').textContent = 'Load Roslyn'
+  }
   visibility.observe(document.documentElement)
+  const jump = window.readerJump
+  delete window.readerJump
+  if (jump && session.value === jump.text && jump.offset <= view.state.doc.length) {
+    view.dispatch({ selection:{anchor:jump.offset} })
+    run(() => navigate(jump.alt ? 'implementation' : jump.shift ? 'definition' : 'implementationOrDefinition',
+      jump.shift ? 'Definitions' : 'Implementations'))()
+  }
   window.addEventListener(
     'pagehide',
     () => {

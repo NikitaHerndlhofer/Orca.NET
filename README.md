@@ -1,6 +1,6 @@
 # Orca.NET
 
-Orca.NET is a community plugin for [Orca Desktop](https://orca.dev). Follow C# code across projects, find implementations and references, and read .NET files with syntax highlighting.
+Orca.NET is a community plugin for [Orca Desktop](https://orca.dev). Follow C# code across projects and navigate Razor, F#, Visual Basic and XAML in read-only views.
 
 ![Peek References showing the four uses of Greet in a sample solution](docs/peek-references.png)
 
@@ -12,15 +12,15 @@ Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. With Orca running, 
 orca plugin install NikitaHerndlhofer/Orca.NET
 ```
 
-Review the permissions and follow the approval prompt. The plugin appears as **C# Navigation**. Its read-only view uses a trusted worker to open destination tabs and run Roslyn. The first run builds the helper and needs NuGet access. MSBuild evaluates projects under your account. Open only trusted workspaces.
+Review the permissions and follow the approval prompt. The plugin appears as **.NET Navigation**. Its read-only view uses a trusted worker to open destination tabs and run Roslyn. The first run builds the helper and needs NuGet access. MSBuild evaluates projects under your account. Open only trusted workspaces.
 
-Open a local `.cs` file and select **C#**. The breadcrumb shows the detected project and file. Use **Connect this file** if Orca cannot identify the file automatically. Switch to **Source** for editing.
+Open a local file and choose its language view. Switch to **Source** for editing. The reader highlights code without starting a compiler. For C#, use a navigation command or select **Load Roslyn** to load the project and enable semantic colors. This first lookup can take several seconds. Restore project dependencies first. The worker releases inactive Roslyn sessions after two minutes. Use another navigation command to reconnect.
 
 ## Navigation
 
 | Action | macOS |
 | --- | --- |
-| Open implementation, falling back to declaration | ⌘ Click |
+| Open implementation in C#, or declaration in other readers | ⌘ Click |
 | Go to declaration | ⌘ B, F12 or ⇧ ⌘ Click |
 | Go to implementation | ⌥ ⌘ B, ⌘ F12 or ⌥ ⌘ Click |
 | Find references | ⌥ F7 or ⇧ F12 |
@@ -28,13 +28,27 @@ Open a local `.cs` file and select **C#**. The breadcrumb shows the detected pro
 | File outline | ⇧ ⌘ O |
 | Quick Open | ⌘ P |
 
-Use Ctrl for Command and Alt for Option on Windows or Linux. Right-click for the navigation menu. When multiple implementations match, use the arrows to preview, Enter to open, or Escape to dismiss. Quick Open searches filenames and paths. Prefix a query with `#` for solution symbols.
+Use Ctrl for Command and Alt for Option on Windows or Linux. Right-click for the navigation menu. When multiple implementations match, use the arrows to preview, Enter to open, or Escape to dismiss. Quick Open searches filenames and paths. Prefix a query with `#` for C# solution symbols or declarations in the current file in the other readers.
 
-Roslyn supplies semantic colors and navigation for project-backed C# files. Restore project dependencies first. Standalone .cs and .csx files have syntax highlighting. Source highlighting also covers .cake, Razor and CSHTML, XAML and AXAML, MSBuild project files, props and targets, solutions and filters, resources, XML configuration and EditorConfig. Razor support is lexical only.
+## Language support
+
+| View | Navigation |
+| --- | --- |
+| C# | Roslyn definitions, implementations, references and solution symbols. Cmd+click falls back to a definition if there is no implementation. |
+| Razor and Blazor | Follow a component tag to its `.razor` file or a parameter to a matching property in the component or code-behind. |
+| F# | Follow common type, module, function and member declarations in `.fs`, `.fsi` and `.fsx` files. |
+| Visual Basic | Find classes, modules, procedures and properties with case-insensitive lookup. |
+| XAML and AXAML | Follow common bindings through `x:DataType` and jump to code-behind event handlers. |
+
+C# uses the compiler to identify the interface at a call site. The plugin also looks for corresponding F# interface blocks and Visual Basic `Implements` clauses. Cross-language results are source candidates. Check the preview for ambiguous matches.
+
+The other readers match saved source in the local workspace on demand. They need Orca to supply document identity. They do not run separate language servers, evaluate conditional compilation or resolve every overload, namespace, generated component or runtime binding. Large searches can read many files on the first lookup. Narrow the query if there are more than 500 source matches.
+
+Standalone C# and scripts have syntax highlighting. Source highlighting also covers .cake, MSBuild project files, props and targets, solutions and filters, resources, XML configuration and EditorConfig.
 
 ![Quick Open searching for Greet in the sample solution](docs/quick-open.png)
 
-See the [performance measurements](docs/navigation-performance.md) for the 6,003-file benchmark.
+See the [startup measurements](docs/reader-startup.md) and the [6,003-file navigation benchmark](docs/navigation-performance.md).
 
 ## Build from source
 

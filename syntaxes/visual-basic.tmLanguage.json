@@ -1,0 +1,28 @@
+{
+  "scopeName": "source.vbnet",
+  "patterns": [
+    {
+      "name": "comment.line.vb",
+      "match": "'.*$"
+    },
+    {
+      "name": "string.quoted.double.vb",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.vb",
+          "match": "\"\""
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.vb",
+      "match": "(?i)\\b(?:Class|End|Sub|Function|Property|Interface|Implements|Inherits|Module|Imports|Namespace|Partial|Public|Private|Protected|Friend|Shared|Dim|As|New|String|Integer|Boolean|If|Then|Else|Return|For|Each|In|Next|True|False|Nothing|Get|Set|ByVal|ByRef|Async|Await|Overrides|Enum|Structure)\\b"
+    },
+    {
+      "name": "constant.numeric.vb",
+      "match": "\\b\\d+\\b"
+    }
+  ]
+}

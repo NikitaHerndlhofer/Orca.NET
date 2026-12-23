@@ -79,6 +79,8 @@ async function sample(side, round) {
     await page.waitForFunction(()=>[...document.querySelectorAll('.cm-line span')].some(el=>
       el.textContent==='public' && getComputedStyle(el).color!==getComputedStyle(el.closest('.cm-line')).color))
     result[phase+'Syntax'] = performance.now()-start
+    if (phase==='first' && await page.locator('#connect').textContent()==='Load Roslyn')
+      await page.locator('#connect').click()
     await page.waitForFunction(name=>[...document.querySelectorAll('.cs-sem-method')].some(el=>el.textContent===name),method)
     result[phase+'Semantic'] = performance.now()-start
     return page

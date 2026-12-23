@@ -906,25 +906,25 @@ var require_events = __commonJS({
     var CallbackList = class {
       _callbacks;
       _contexts;
-      add(callback, context = null, bucket) {
+      add(callback, context2 = null, bucket) {
         if (!this._callbacks) {
           this._callbacks = [];
           this._contexts = [];
         }
         this._callbacks.push(callback);
-        this._contexts.push(context);
+        this._contexts.push(context2);
         if (Array.isArray(bucket)) {
-          bucket.push({ dispose: () => this.remove(callback, context) });
+          bucket.push({ dispose: () => this.remove(callback, context2) });
         }
       }
-      remove(callback, context = null) {
+      remove(callback, context2 = null) {
         if (!this._callbacks) {
           return;
         }
         let foundCallbackWithDifferentContext = false;
         for (let i = 0, len = this._callbacks.length; i < len; i++) {
           if (this._callbacks[i] === callback) {
-            if (this._contexts[i] === context) {
+            if (this._contexts[i] === context2) {
               this._callbacks.splice(i, 1);
               this._contexts.splice(i, 1);
               return;
@@ -1087,8 +1087,8 @@ var require_cancellation = __commonJS({
       }
       CancellationToken2.is = is;
     })(CancellationToken || (exports.CancellationToken = CancellationToken = {}));
-    var shortcutEvent = Object.freeze(function(callback, context) {
-      const handle = (0, ral_1.default)().timer.setTimeout(callback.bind(context), 0);
+    var shortcutEvent = Object.freeze(function(callback, context2) {
+      const handle = (0, ral_1.default)().timer.setTimeout(callback.bind(context2), 0);
       return { dispose() {
         handle.dispose();
       } };
@@ -1446,9 +1446,9 @@ var require_messageReader = __commonJS({
       partialMessageTimer;
       _partialMessageTimeout;
       readSemaphore;
-      constructor(readable, options) {
+      constructor(readable2, options) {
         super();
-        this.readable = readable;
+        this.readable = readable2;
         this.options = ResolvedMessageReaderOptions.fromOptions(options);
         this.buffer = (0, ral_1.default)().messageBuffer.create(this.options.charset);
         this._partialMessageTimeout = 1e4;
@@ -3448,7 +3448,7 @@ var require_main = __commonJS({
     exports.createMessageConnection = createMessageConnection2;
     var ril_1 = __importDefault(require_ril());
     ril_1.default.install();
-    var path7 = __importStar(__require("path"));
+    var path8 = __importStar(__require("path"));
     var os2 = __importStar(__require("os"));
     var fs = __importStar(__require("fs"));
     var crypto_1 = __require("crypto");
@@ -3569,8 +3569,8 @@ var require_main = __commonJS({
     };
     exports.SocketMessageWriter = SocketMessageWriter;
     var StreamMessageReader2 = class extends api_1.ReadableStreamMessageReader {
-      constructor(readable, encoding) {
-        super((0, ril_1.default)().stream.asReadableStream(readable), encoding);
+      constructor(readable2, encoding) {
+        super((0, ril_1.default)().stream.asReadableStream(readable2), encoding);
       }
     };
     exports.StreamMessageReader = StreamMessageReader2;
@@ -3600,7 +3600,7 @@ var require_main = __commonJS({
         throw new Error(`Unable to generate a random pipe name with ${randomLength} characters.`);
       }
       const randomSuffix = (0, crypto_1.randomBytes)(Math.floor(randomLength / 2)).toString("hex");
-      return path7.join(tmpDir, `lsp-${randomSuffix}.sock`);
+      return path8.join(tmpDir, `lsp-${randomSuffix}.sock`);
     }
     function createClientPipeTransport(pipeName, encoding = "utf-8") {
       let connectResolve;
@@ -3699,11 +3699,9 @@ var require_main = __commonJS({
   }
 });
 
-// src/worker/main.mjs
-import path6 from "node:path";
-import { randomUUID } from "node:crypto";
-import { readFile as readFile3, realpath as realpath2, stat as stat2 } from "node:fs/promises";
-import { fileURLToPath, pathToFileURL as pathToFileURL2 } from "node:url";
+// src/worker/source-navigation.mjs
+import path4 from "node:path";
+import { readFile as readFile3 } from "node:fs/promises";
 
 // src/worker/workspace.mjs
 import { createHash } from "node:crypto";
@@ -3741,8 +3739,8 @@ function clean(...arrays) {
 function createView(arr) {
   return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
 }
-function rotr(word, shift) {
-  return word << 32 - shift | word >>> shift;
+function rotr(word2, shift) {
+  return word2 << 32 - shift | word2 >>> shift;
 }
 var hasHexBuiltin = /* @__PURE__ */ (() => (
   // @ts-ignore
@@ -4074,8 +4072,8 @@ import { existsSync as existsSync2 } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rename, rm } from "node:fs/promises";
 import os from "node:os";
 import path2 from "node:path";
-async function buildHelpers(source, output, artifacts) {
-  const manifest = JSON.parse(await readFile(path2.join(source, "dotnet-tools.json"), "utf8"));
+async function buildHelpers(source2, output, artifacts) {
+  const manifest = JSON.parse(await readFile(path2.join(source2, "dotnet-tools.json"), "utf8"));
   const publish = (project, dest, properties = []) => run(dotnet(), [
     "publish",
     project,
@@ -4087,7 +4085,7 @@ async function buildHelpers(source, output, artifacts) {
     "-o",
     dest,
     ...properties
-  ], { cwd: source, windowsHide: true });
+  ], { cwd: source2, windowsHide: true });
   await publish(
     "Orca.Roslyn.fsproj",
     path2.join(artifacts, "roslyn-host"),
@@ -4096,12 +4094,12 @@ async function buildHelpers(source, output, artifacts) {
   await mkdir(output, { recursive: true });
   for (const file of ["Orca.Roslyn.dll", "Orca.Roslyn.runtimeconfig.json"])
     await cp(path2.join(artifacts, "roslyn-host", file), path2.join(output, file));
-  await cp(path2.join(source, "dotnet-tools.json"), path2.join(output, "dotnet-tools.json"));
+  await cp(path2.join(source2, "dotnet-tools.json"), path2.join(output, "dotnet-tools.json"));
 }
 var pending = /* @__PURE__ */ new Map();
-async function prepare(source) {
-  if (existsSync2(path2.join(source, "Orca.Roslyn.dll"))) return source;
-  const manifest = JSON.parse(await readFile(path2.join(source, "../orca-plugin.json"), "utf8"));
+async function prepare(source2) {
+  if (existsSync2(path2.join(source2, "Orca.Roslyn.dll"))) return source2;
+  const manifest = JSON.parse(await readFile(path2.join(source2, "../orca-plugin.json"), "utf8"));
   const cache = process.platform === "win32" ? process.env.LOCALAPPDATA || os.homedir() : process.env.XDG_CACHE_HOME || path2.join(os.homedir(), process.platform === "darwin" ? "Library/Caches" : ".cache");
   const parent = path2.join(cache, "orca-dotnet", "helpers");
   const dest = path2.join(parent, manifest.version);
@@ -4110,7 +4108,7 @@ async function prepare(source) {
   const stage = await mkdtemp(path2.join(parent, ".build-"));
   try {
     const output = path2.join(stage, "server");
-    await buildHelpers(source, output, path2.join(stage, "artifacts"));
+    await buildHelpers(source2, output, path2.join(stage, "artifacts"));
     try {
       await rename(output, dest);
     } catch (error) {
@@ -4123,14 +4121,14 @@ async function prepare(source) {
     await rm(stage, { recursive: true, force: true });
   }
 }
-function helperDirectory(source) {
-  if (!pending.has(source)) {
-    pending.set(source, prepare(source).catch((error) => {
-      pending.delete(source);
+function helperDirectory(source2) {
+  if (!pending.has(source2)) {
+    pending.set(source2, prepare(source2).catch((error) => {
+      pending.delete(source2);
       throw error;
     }));
   }
-  return pending.get(source);
+  return pending.get(source2);
 }
 
 // src/worker/workspace.mjs
@@ -4167,7 +4165,7 @@ async function indexWorkspace(root, includeSources = true) {
 async function candidates(root, index, input, suggested = []) {
   const query = String(input.query || "").toLowerCase();
   const paths = [.../* @__PURE__ */ new Set([...suggested, ...index.files])].filter((rel) => rel.toLowerCase().includes(query));
-  if (!input.hash) return paths.slice(0, 100).map((path7) => ({ path: path7, matches: false }));
+  if (!input.hash) return paths.slice(0, 100).map((path8) => ({ path: path8, matches: false }));
   async function check(rel) {
     index.sizes ??= /* @__PURE__ */ new Map();
     if (!index.sizes.has(rel))
@@ -4185,9 +4183,9 @@ async function candidates(root, index, input, suggested = []) {
   const matching = [], others = [];
   for (let offset = 0; offset < paths.length && matching.length < 100; offset += 32) {
     const batch = await Promise.all(paths.slice(offset, offset + 32).map(check));
-    for (const row of batch) {
-      const group = row.matches ? matching : others;
-      if (group.length < 100) group.push(row);
+    for (const row2 of batch) {
+      const group = row2.matches ? matching : others;
+      if (group.length < 100) group.push(row2);
     }
   }
   return [...matching, ...others].slice(0, 100);
@@ -4261,12 +4259,241 @@ async function projectQuery(root, toolDir2, command, input, signal) {
   return JSON.parse(stdout);
 }
 
+// src/worker/source-navigation.mjs
+var readable = /\.(?:csx?|fs[ix]?|vb|razor|cshtml|a?xaml)$/i;
+var managed = /\.(?:cs|fs[ix]?|vb)$/i;
+var markup = /\.(?:razor|cshtml|a?xaml)$/i;
+var word = /[\p{L}_][\p{L}\p{N}_]*/gu;
+var stem = (file) => path4.basename(file).replace(/\.(?:razor|cshtml|a?xaml)\.(?:cs|vb|fs)$/i, "").replace(/\.[^.]+$/, "");
+var equal = (a, b, fold) => fold ? a.toLowerCase() === b.toLowerCase() : a === b;
+var row = (file, name, line, character) => ({
+  path: file,
+  label: name,
+  range: { start: { line, character }, end: { line, character: character + name.length } }
+});
+function mask(text, file) {
+  const blanks = (value) => value.replace(/[^\r\n]/g, " ");
+  if (markup.test(file)) return text.replace(/<!--[\s\S]*?(?:-->|$)|@\*[\s\S]*?(?:\*@|$)/g, blanks);
+  if (/\.vb$/i.test(file)) return text.replace(/"(?:[^"\n]|"")*"|'.*/g, blanks);
+  if (/\.fs[ix]?$/i.test(file)) text = text.replace(/\(\*[\s\S]*?(?:\*\)|$)/g, blanks);
+  return text.replace(
+    /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)|"""[\s\S]*?(?:"""|$)|@"(?:[^"]|"")*"|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)'/g,
+    blanks
+  );
+}
+function declaration(file, line) {
+  if (/\.fs[ix]?$/i.test(file))
+    return /(?:^|\s)(?:type|module|exception|let|val|member|override|abstract|and)\s+(?:(?:inline|private|rec|mutable|internal|public|member|static)\s+)*(?:[\w']+\.)?([\w']+)/u.exec(
+      line
+    );
+  if (/\.vb$/i.test(file))
+    return /^(?!\s*(?:End|Exit)\b)\s*(?:(?:Public|Private|Protected|Shared|Friend|Partial|ReadOnly|WriteOnly|Overrides|Overloads|Async|MustOverride|Default|NotInheritable)\s+)*(?:Class|Module|Structure|Interface|Enum|Function|Sub|Property|Event|Dim|Const)\s+\[?(\w+)/i.exec(
+      line
+    );
+  return /\b(?:class|struct|enum|interface|record(?:\s+(?:class|struct))?)\s+(\w+)|(?:^|[;{}\]])\s*(?:(?:public|protected|private|internal|static|readonly|async|partial|virtual|override|required|sealed)\s+)*[\w.<>,?\[\]]+\s+(\w+)(?=\s*(?:\(|\{|=>|;|=))/u.exec(
+    line
+  );
+}
+function bindingType(text, offset) {
+  const stack = [];
+  for (const match of text.matchAll(/<!--[\s\S]*?-->|<\/?[\w.:_-]+(?:[^<>"']|"[^"]*"|'[^']*')*>/g)) {
+    if (match.index > offset) break;
+    const tag = match[0];
+    if (tag.startsWith("<!--")) continue;
+    if (tag.startsWith("</")) {
+      stack.pop();
+      continue;
+    }
+    const type = /\bx:DataType\s*=\s*["'](?:\{x:Type\s+)?(?:[\w.]+:)?([\w.]+)/.exec(tag)?.[1];
+    const current = type || stack.at(-1);
+    if (match.index + tag.length > offset) return current;
+    if (!tag.endsWith("/>")) stack.push(current);
+  }
+  return stack.at(-1);
+}
+function context(file, text, pos) {
+  text = text.replace(/\r\n?/g, "\n");
+  const lines = text.split("\n");
+  const line = lines[pos.line] || "";
+  const found = [...line.matchAll(word)].find(
+    (m) => m.index <= pos.character && pos.character <= m.index + m[0].length
+  );
+  if (!found) return null;
+  const name = found[0];
+  const before = line.slice(0, found.index);
+  if (/\.a?xaml$/i.test(file)) {
+    const type = bindingType(
+      text,
+      lines.slice(0, pos.line).reduce((sum, l) => sum + l.length + 1, 0) + found.index
+    );
+    const binding = /\{(?:x:Bind|Binding|CompiledBinding)\b[^}]*$/i.test(before);
+    const handler = !binding && /\w+\s*=\s*["']$/.test(before);
+    if (binding || handler)
+      return {
+        name,
+        owner: binding && type ? type.split(".").pop() : handler ? stem(file) : stem(file).replace(/View$/, "") + "ViewModel"
+      };
+  }
+  if (/\.(razor|cshtml)$/i.test(file)) {
+    const prefix = lines.slice(0, pos.line).concat(before).join("\n");
+    const tag = /<\/?(?:[\w.]+\.)?([A-Z]\w*)\b([^<>]*)$/.exec(prefix);
+    const component = /<\/?(?:([\w.]+)\.)?$/.exec(before);
+    if (component) return { name, component: true, namespace: component[1] };
+    if (tag && /^\s*=/.test(line.slice(found.index + name.length))) return { name, owner: tag[1], parameter: true };
+    if (before.endsWith("@") || before.endsWith("@(")) return { name, owner: stem(file) };
+  }
+  return { name };
+}
+function inFile(file, text, query, method) {
+  const fold = /\.vb$/i.test(file) || query.fold;
+  const matches = (value) => equal(value, query.name, fold);
+  const results = [];
+  if (query.namespace && !new RegExp("(?:^|\\n)@namespace\\s+" + query.namespace.replaceAll(".", "\\.") + "(?:\\s|$)").test(text) && !path4.dirname(file).replaceAll(path4.sep, ".").endsWith(query.namespace.split(".").pop()))
+    return [];
+  if (query.component && method !== "references" && /\.razor$/i.test(file) && matches(stem(file)))
+    return [
+      {
+        ...row(file, query.name, 0, 0),
+        range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }
+      }
+    ];
+  const lines = mask(text, file).split(/\r?\n/);
+  let owner = stem(file), parameter = false, contractIndent = -1;
+  for (const [i, line] of lines.entries()) {
+    if (method === "references") {
+      for (const token of line.matchAll(word))
+        if (matches(token[0])) results.push(row(file, token[0], i, token.index));
+      continue;
+    }
+    const decl = declaration(file, line);
+    const name = decl?.[1] || decl?.[2];
+    if (/\b(?:class|type|structure|module|interface|record)\s+/i.test(line) && name) owner = name;
+    if (method === "implementation") {
+      if (query.contract) {
+        if (/\.vb$/i.test(file)) {
+          const implementsMember = /\bImplements\s+([\w.]+)\.(\w+)/i.exec(line);
+          if (name && implementsMember && equal(implementsMember[1].split(".").pop(), query.contract, true) && matches(implementsMember[2]))
+            results.push(row(file, name, i, decl.index + decl[0].lastIndexOf(name)));
+        } else {
+          const indent = line.search(/\S/);
+          if (indent >= 0 && indent <= contractIndent) contractIndent = -1;
+          const block = /^\s*interface\s+([\w.]+)(?:<[^>]+>)?\s+with\b/.exec(line);
+          if (block && block[1].split(".").pop() === query.contract) contractIndent = indent;
+          if (contractIndent >= 0 && name && matches(name) && /\bmember\b/.test(line))
+            results.push(row(file, name, i, decl.index + decl[0].lastIndexOf(name)));
+        }
+        continue;
+      }
+      const base = /\b(?:implements|inherits|interface|inherit)\s+|\b(?:class|struct|record)\s+\w+\s*:\s*/i.exec(
+        line
+      );
+      if (base && !/^\s*(?:public\s+)?interface\s+\w+\s*$/i.test(line)) {
+        const rest = line.slice(base.index + base[0].length);
+        const token = [...rest.matchAll(word)].find((m) => matches(m[0]));
+        if (token) results.push(row(file, token[0], i, base.index + base[0].length + token.index));
+      }
+      continue;
+    }
+    if (/\[(?:[\w.]+\.)?(?:Cascading)?Parameter(?:Attribute)?\b/.test(line)) parameter = true;
+    if (!name) continue;
+    if ((method === "documentSymbol" || matches(name)) && (!query.owner || equal(owner, query.owner, fold)) && (!query.parameter || parameter))
+      results.push(row(file, name, i, decl.index + decl[0].lastIndexOf(name)));
+    parameter = false;
+  }
+  return results;
+}
+function bit(name) {
+  let hash = 0;
+  for (const c of name.toLowerCase()) hash = Math.imul(hash, 31) + c.charCodeAt(0);
+  return hash & 2047;
+}
+function remember(index, file, value) {
+  if (!index.signatures || index.signatures.size >= 16384 || index.signatures.has(file)) return;
+  const bits = new Uint8Array(256);
+  for (const token of value.matchAll(word)) {
+    const n = bit(token[0]);
+    bits[n >> 3] |= 1 << (n & 7);
+  }
+  index.signatures.set(file, bits);
+}
+async function source(root, file, signal) {
+  const full = await resolveFile(root, file, readable);
+  return readFile3(full, { encoding: "utf8", signal });
+}
+async function sourceLocations(ws, index, file, position, method, signal, live, contract) {
+  const text = live ?? await source(ws.root, file, signal);
+  if (method === "documentSymbol")
+    return inFile(file, text, {}, method).map((r) => ({ name: r.label, range: r.range }));
+  const query = context(file, text, position);
+  if (!query) return [];
+  query.fold = /\.vb$/i.test(file);
+  if (contract?.length) {
+    query.name = contract.at(-1);
+    if (contract.length === 2) query.contract = contract[0];
+  }
+  const needle = bit(query.name);
+  const cross = /\.cs$/i.test(file);
+  const reference = method === "references";
+  const paths = index.paths.filter((f) => {
+    if (!readable.test(f) || cross && /\.csx?$/i.test(f)) return false;
+    if (f === file || query.component) return true;
+    const bits = index.signatures?.get(f);
+    return !bits || bits[needle >> 3] & 1 << (needle & 7);
+  });
+  const scope = query.component && !reference ? paths.filter((f) => /\.razor$/i.test(f) && stem(f) === query.name) : query.owner && !reference ? paths.filter((f) => stem(f) === query.owner) : paths;
+  const hits = [];
+  const scan = async (files) => {
+    for (let i = 0; i < files.length; i += 8) {
+      signal?.throwIfAborted();
+      const groups = await Promise.all(
+        files.slice(i, i + 8).map(async (f) => {
+          if (method === "implementation" && !managed.test(f) || cross && !reference && markup.test(f) && !query.component)
+            return [];
+          const epoch = index.signatures?.epoch;
+          const value = f === file ? text : await source(ws.root, f, signal).catch((error) => {
+            if (error.code === "ENOENT") return null;
+            throw error;
+          });
+          if (value && f !== file && epoch === index.signatures?.epoch) remember(index, f, value);
+          if (!value || !(query.fold || /\.vb$/i.test(f) ? value.toLowerCase().includes(query.name.toLowerCase()) : value.includes(query.name)) && !(query.component && stem(f) === query.name))
+            return [];
+          return inFile(f, value, query, method);
+        })
+      );
+      for (const group of groups) hits.push(...group);
+      if (hits.length > 500) throw Error("More than 500 source matches. Choose a more specific symbol.");
+    }
+  };
+  if (!reference && !query.component && !query.owner && !cross && method === "definition") {
+    const local = inFile(file, text, query, method);
+    if (local.length) return local;
+  }
+  if (!reference && !query.owner && !query.component && method === "definition") {
+    const named = scope.filter((f) => equal(stem(f), query.name, query.fold || /\.vb$/i.test(f)));
+    if (named.length) {
+      await scan(named);
+      if (hits.length) return hits;
+    }
+  }
+  await scan(scope);
+  if (!hits.length && !reference && query.owner)
+    await scan(paths.filter((f) => !scope.includes(f) && managed.test(f)));
+  return hits;
+}
+
+// src/worker/main.mjs
+import path7 from "node:path";
+import { randomUUID } from "node:crypto";
+import { readFile as readFile4, realpath as realpath2, stat as stat2 } from "node:fs/promises";
+import { fileURLToPath, pathToFileURL as pathToFileURL2 } from "node:url";
+
 // src/worker/search.mjs
-import path4 from "node:path";
+import path5 from "node:path";
 import { lstatSync, watch } from "node:fs";
 function workspaceIndex(root, onRestore) {
   let index, knownSources, restoreTimer, activeRestores = 0;
   const sizes = /* @__PURE__ */ new Map();
+  let signatures = /* @__PURE__ */ new Map();
   const assets = /* @__PURE__ */ new Set(), targets = /* @__PURE__ */ new Set();
   function scheduleRestore() {
     clearTimeout(restoreTimer);
@@ -4298,6 +4525,7 @@ function workspaceIndex(root, onRestore) {
         knownSources = null;
       }
       state.generation++;
+      signatures = /* @__PURE__ */ new Map();
       sizes.clear();
       index = null;
     },
@@ -4313,7 +4541,7 @@ function workspaceIndex(root, onRestore) {
             }
             knownSources = new Set(inventory.files);
           }
-          return { ...inventory, sizes };
+          return { ...inventory, sizes, signatures: watcher ? signatures : null };
         }).catch((error) => {
           if (index === pending2) index = null;
           throw error;
@@ -4330,32 +4558,36 @@ function workspaceIndex(root, onRestore) {
   let watcher;
   try {
     watcher = watch(root, { recursive: true, persistent: false }, (event, name) => {
-      if (name && path4.basename(name) === "project.assets.json") {
-        assets.add(path4.resolve(root, name));
+      if (name && path5.basename(name) === "project.assets.json") {
+        assets.add(path5.resolve(root, name));
         scheduleRestore();
         return;
       }
       if (name && /\.nuget\.g\.(props|targets)$/i.test(name)) return;
       if (name && /(?:^|[/\\])(?:\.git|\.orca|bin|obj|node_modules|packages)(?:[/\\]|$)/.test(name)) return;
-      const source = name && /\.csx?$/i.test(name);
-      if (source && knownSources?.has(path4.normalize(name))) {
+      if (name && /\.(?:csx?|fs[ix]?|vb|razor|cshtml|a?xaml)$/i.test(name)) {
+        signatures.delete(path5.normalize(name));
+        signatures.epoch = (signatures.epoch || 0) + 1;
+      }
+      const source2 = name && /\.csx?$/i.test(name);
+      if (source2 && knownSources?.has(path5.normalize(name))) {
         let stillPresent = event === "change";
         if (!stillPresent) {
           try {
-            stillPresent = lstatSync(path4.join(root, name), { throwIfNoEntry: false })?.isFile();
+            stillPresent = lstatSync(path5.join(root, name), { throwIfNoEntry: false })?.isFile();
           } catch {
           }
         }
         if (stillPresent) {
-          sizes.delete(path4.normalize(name));
+          sizes.delete(path5.normalize(name));
           state.generation++;
           return;
         }
       }
       const projectChange = !name || /\.(?:csproj|slnx?|props|targets|projitems)$/i.test(name);
-      if (projectChange || event === "rename" || source)
+      if (projectChange || event === "rename" || source2)
         state.invalidate(
-          projectChange || source || event === "rename" && !path4.extname(name)
+          projectChange || source2 || event === "rename" && !path5.extname(name)
         );
     });
     watcher.on("error", () => {
@@ -4371,10 +4603,10 @@ function workspaceIndex(root, onRestore) {
   return state;
 }
 function fileRow(file) {
-  return { path: file, name: path4.basename(file), detail: path4.dirname(file) };
+  return { path: file, name: path5.basename(file), detail: path5.dirname(file) };
 }
-function fileScore({ name, stem, full }, query) {
-  if (name === query || stem === query) return 0;
+function fileScore({ name, stem: stem2, full }, query) {
+  if (name === query || stem2 === query) return 0;
   if (name.startsWith(query)) return 1;
   if (name.includes(query)) return 2;
   if (full.includes(query)) return 3;
@@ -4389,7 +4621,7 @@ function searchFiles(index, input) {
   if (!query) return index.paths.slice(0, 100).sort((a, b) => a.length - b.length).map(fileRow);
   index.searchKeys ??= index.paths.map((file) => {
     const full = file.toLowerCase().replaceAll("\\", "/");
-    const name = path4.posix.basename(full);
+    const name = path5.posix.basename(full);
     return { file, full, name, stem: name.replace(/\.[^.]+$/, "") };
   });
   const previous = index.lastFileSearch;
@@ -4407,12 +4639,13 @@ function searchFiles(index, input) {
 
 // src/worker/roslyn.mjs
 var import_node = __toESM(require_main(), 1);
-import path5 from "node:path";
+import path6 from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 var Roslyn = class {
   constructor(options) {
     this.documents = /* @__PURE__ */ new Map();
+    this.pending = 0;
     this.ready = this.start(options).catch((error) => {
       if (!this.closed) {
         this.closed = true;
@@ -4432,11 +4665,11 @@ var Roslyn = class {
     const host = await roslynHostArgs(toolDir2);
     if (this.closed) throw Error("Roslyn stopped.");
     const uri = pathToFileURL(root).href;
-    const folders = [{ uri, name: path5.basename(root) }];
-    const solution = /\.slnx?$/i.test(target) ? [path5.join(root, target)] : [];
-    const projectRoot = solution.length ? root : path5.dirname(path5.join(root, target));
+    const folders = [{ uri, name: path6.basename(root) }];
+    const solution = /\.slnx?$/i.test(target) ? [path6.join(root, target)] : [];
+    const projectRoot = solution.length ? root : path6.dirname(path6.join(root, target));
     if (!solution.length)
-      folders[0] = { uri: pathToFileURL(projectRoot).href, name: path5.basename(projectRoot) };
+      folders[0] = { uri: pathToFileURL(projectRoot).href, name: path6.basename(projectRoot) };
     const child = spawn(
       dotnet(),
       [...host, ...solution],
@@ -4518,14 +4751,16 @@ var Roslyn = class {
   async sendRequest(method, params, signal) {
     await this.ready;
     signal?.throwIfAborted();
-    const source = new import_node.CancellationTokenSource();
-    const cancel = () => source.cancel();
+    const source2 = new import_node.CancellationTokenSource();
+    const cancel = () => source2.cancel();
     signal?.addEventListener("abort", cancel, { once: true });
+    this.pending++;
     try {
-      return await this.rpc.sendRequest(method, params, source.token);
+      return await this.rpc.sendRequest(method, params, source2.token);
     } finally {
       signal?.removeEventListener("abort", cancel);
-      source.dispose();
+      this.pending--;
+      source2.dispose();
     }
   }
   stop() {
@@ -4541,7 +4776,7 @@ var methods = /* @__PURE__ */ new Set([...navigation, "semanticTokens/range", "d
 var toolDir = fileURLToPath(new URL("./server/", import.meta.url));
 var shutdown;
 function createWorker(orca, serverDir = toolDir, startServer = (options) => new Roslyn(options)) {
-  const tabs = /* @__PURE__ */ new Map(), previews = /* @__PURE__ */ new Map(), editorRoutes = /* @__PURE__ */ new Map(), servers = /* @__PURE__ */ new Map(), choices = /* @__PURE__ */ new Map(), jumps = /* @__PURE__ */ new Map();
+  const passive = /* @__PURE__ */ new Map(), readers = /* @__PURE__ */ new Map(), tabs = /* @__PURE__ */ new Map(), previews = /* @__PURE__ */ new Map(), editorRoutes = /* @__PURE__ */ new Map(), servers = /* @__PURE__ */ new Map(), choices = /* @__PURE__ */ new Map(), jumps = /* @__PURE__ */ new Map();
   const indexes = /* @__PURE__ */ new Map(), preparing = /* @__PURE__ */ new Map(), searches = /* @__PURE__ */ new Map(), lastTargets = /* @__PURE__ */ new Map();
   function indexFor(ws) {
     if (!indexes.has(ws.root)) {
@@ -4611,6 +4846,22 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     jumps.delete(id);
     return jump?.expires > Date.now() ? jump.range : null;
   }
+  function resetIdle(group, server) {
+    clearTimeout(server.suspendTimer);
+    server.suspendTimer = setTimeout(() => {
+      if (servers.get(group) !== server) return;
+      if (server.pending || [...searches.values()].some((s) => s.page?.server === server)) return resetIdle(group, server);
+      servers.delete(group);
+      clearTimeout(server.idleTimer);
+      server.stop();
+      for (const tab of tabs.values()) if (tab.group === group) {
+        tabs.delete(tab.id);
+        clearTimeout(tab.expiry);
+        post(tab, "idle", {});
+      }
+    }, 12e4);
+    server.suspendTimer.unref();
+  }
   async function service(tab) {
     const { group } = tab;
     const { membership } = indexFor(tab.ws);
@@ -4618,6 +4869,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     if (server && (server.membership !== membership || server.restored)) {
       servers.delete(group);
       clearTimeout(server.idleTimer);
+      clearTimeout(server.suspendTimer);
       server.stop();
       server = null;
     }
@@ -4633,6 +4885,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
         onExit: (reason) => {
           if (servers.get(group) !== server) return;
           servers.delete(group);
+          clearTimeout(server.suspendTimer);
           for (const t of tabs.values())
             if (t.group === group) post(t, "disconnected", { reason: reason.slice(-500) });
         }
@@ -4647,6 +4900,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     }
     clearTimeout(server.idleTimer);
     await Promise.all([server.ready, server.replay]);
+    if (servers.get(group) === server) resetIdle(group, server);
     return server;
   }
   function retireWhenIdle(group, server) {
@@ -4656,6 +4910,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     server.idleTimer = setTimeout(() => {
       if (!idle()) return;
       servers.delete(group);
+      clearTimeout(server.suspendTimer);
       server.stop();
     }, 3e4);
     server.idleTimer.unref();
@@ -4685,22 +4940,22 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     if (!uri?.startsWith("file:") || !range) return null;
     const file = fileURLToPath(uri);
     if (!inside(ws.root, file) || !/\.csx?$/i.test(file)) return null;
-    return { path: path6.relative(ws.root, file), range, ...item.label ? { label: item.label } : {} };
+    return { path: path7.relative(ws.root, file), range, ...item.label ? { label: item.label } : {} };
   }
   async function workspaceLocations(ws, result, signal) {
     const rows = [result || []].flat().map((item) => location(ws, item)).filter(Boolean);
-    const paths = [...new Set(rows.map((row) => row.path))];
+    const paths = [...new Set(rows.map((row2) => row2.path))];
     const safe = /* @__PURE__ */ new Map();
     for (let i = 0; i < paths.length; i += 32) {
       signal?.throwIfAborted();
       await Promise.all(
         paths.slice(i, i + 32).map(async (rel) => {
-          const file = await resolveFile(ws.root, rel, /\.csx?$/i).catch(() => null);
-          if (file) safe.set(rel, path6.relative(ws.root, file));
+          const file = await resolveFile(ws.root, rel, readable).catch(() => null);
+          if (file) safe.set(rel, path7.relative(ws.root, file));
         })
       );
     }
-    return rows.filter((row) => safe.has(row.path)).map((row) => ({ ...row, path: safe.get(row.path) }));
+    return rows.filter((row2) => safe.has(row2.path)).map((row2) => ({ ...row2, path: safe.get(row2.path) }));
   }
   const register = (name, fn) => orca.panels.handle(name, async (input, { panel, signal }) => {
     try {
@@ -4732,15 +4987,15 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       signal?.throwIfAborted();
       if (matches?.length === 1 && servers.get(group) === loaded && !loaded.restored && cache.membership === membership) {
         const match = matches[0];
-        const relative = path6.relative(ws.root, match.project);
-        if (index.projects.includes(relative) && inside(path6.dirname(match.project), file))
+        const relative = path7.relative(ws.root, match.project);
+        if (index.projects.includes(relative) && inside(path7.dirname(match.project), file))
           return { project: relative, target, display: match.display };
       }
     }
     const owner = await findProjectTarget(
       ws.root,
       index,
-      path6.relative(ws.root, file),
+      path7.relative(ws.root, file),
       { toolDir: serverDir, project, target, signal }
     );
     if (owner && membership === cache.membership) cache.owners.set(cacheKey, owner);
@@ -4753,6 +5008,37 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       throw Error("Open a local workspace file to connect Roslyn.");
     return identity;
   }
+  register("reader", async (_, id, signal, panel) => {
+    const identity = documentIdentity(panel);
+    if (!identity) return { pending: [...jumps.values()].some((j) => j.expires > Date.now()) };
+    const ws = await workspace(identity.workspaceId);
+    const file = await resolveFile(ws.root, identity.path, readable);
+    const reader = { ws, file, path: path7.relative(ws.root, file), id };
+    const pending2 = jumps.get(key(ws.id, file));
+    if (/\.csx?$/i.test(file)) {
+      passive.set(id, reader);
+      return { path: reader.path, pending: pending2?.expires > Date.now() };
+    }
+    readers.set(id, reader);
+    return { path: reader.path, workspaceId: ws.id, range: takeJump(reader) };
+  });
+  register("sourceFeature", async ({ method, params }, id, signal) => {
+    const reader = readers.get(id);
+    if (!reader || !navigation.has(method) && method !== "documentSymbol") throw Error("Reopen the source file.");
+    const { ws } = reader;
+    const current = await workspace(ws.id);
+    if (current.root !== ws.root) throw Error("Workspace changed.");
+    const index = await indexFor(ws).read();
+    const rows = await sourceLocations(ws, index, reader.path, params.position, method, signal);
+    if (method === "references") for (const row2 of rows) row2.label += " \xB7 source candidate";
+    if (readers.get(id) !== reader) return null;
+    const json = JSON.stringify(rows);
+    if (Buffer.byteLength(json) <= 2e5) return rows;
+    const token = randomUUID();
+    reader.responses ??= /* @__PURE__ */ new Map();
+    reader.responses.set(method, { token, json });
+    return { transfer: token, length: json.length };
+  });
   register("prepare", async ({ warm = true, background = false, ...input }, id, signal, panel) => {
     if (!input.hash || !input.bytes && !documentIdentity(panel)) return;
     const previousTab = tabs.get(id);
@@ -4773,7 +5059,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       if (cancelled()) return;
       let relative = identity?.path;
       if (!identity) {
-        const matches = (await candidates(ws.root, index, input)).filter((row) => row.matches);
+        const matches = (await candidates(ws.root, index, input)).filter((row2) => row2.matches);
         if (background && matches.length > 1) return { ambiguous: true };
         if (matches.length !== 1) return;
         relative = matches[0].path;
@@ -4819,7 +5105,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     const suggested = [...jumps.entries()].filter(([, j]) => j.expires > Date.now() && j.workspaceId === ws.id).reverse().map(([, j]) => j.path);
     const files = await candidates(ws.root, index, input, suggested);
     if (choice.hint && input.reset && !input.query) {
-      const matches = files.filter((row) => row.matches);
+      const matches = files.filter((row2) => row2.matches);
       if (matches.length === 1) choice.unique = matches[0].path;
     }
     return { workspace: ws.name, files, suggested };
@@ -4856,8 +5142,8 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       if (identity) {
         if (await resolveFile(ws.root, identity.path, /\.cs$/i) !== choice.file) return null;
       } else {
-        const matches = (await candidates(ws.root, index, choice.hint)).filter((row) => row.matches);
-        if (matches.length !== 1 || path6.resolve(ws.root, matches[0].path) !== choice.file) return null;
+        const matches = (await candidates(ws.root, index, choice.hint)).filter((row2) => row2.matches);
+        if (matches.length !== 1 || path7.resolve(ws.root, matches[0].path) !== choice.file) return null;
       }
       if (cache.membership !== choice.membership) {
         choice.owner = await ownerFor(ws, index, choice.file, signal);
@@ -4871,7 +5157,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
   register("bind", async ({ target, hash }, id, signal) => {
     const choice = choices.get(id);
     if (!hash) return bind(id, target, choice);
-    if (choice?.unique && path6.resolve(choice.ws.root, choice.unique) === choice.file) {
+    if (choice?.unique && path7.resolve(choice.ws.root, choice.unique) === choice.file) {
       const result = await verifiedBind(id, choices, hash, signal);
       if (result?.target) return result;
     }
@@ -4899,7 +5185,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     };
     tabs.set(id, tab);
     lastTargets.set(ws.id, owner.target);
-    return { workspaceId: ws.id, path: path6.relative(ws.root, file), ...owner, range: takeJump(tab) };
+    return { workspaceId: ws.id, path: path7.relative(ws.root, file), ...owner, range: takeJump(tab) };
   }
   function binding(id) {
     const tab = tabs.get(id);
@@ -4918,7 +5204,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     tab.project = owner.project;
     tab.membership = generation;
     lastTargets.set(tab.ws.id, owner.target);
-    post(tab, "scope", { ...owner, path: path6.relative(tab.ws.root, tab.file) });
+    post(tab, "scope", { ...owner, path: path7.relative(tab.ws.root, tab.file) });
   }
   async function checkMembership(tab) {
     const cache = indexFor(tab.ws);
@@ -4930,7 +5216,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       const previous = index.projects.includes(tab.project) ? await ownerFor(tab.ws, index, tab.file, void 0, { project: tab.project, target: tab.target }) : null;
       const owner = previous ?? await ownerFor(tab.ws, index, tab.file);
       if (tabs.get(tab.id) !== tab) throw Error("The active file changed.");
-      if (!owner) throw Error("No C# project contains " + path6.relative(tab.ws.root, tab.file));
+      if (!owner) throw Error("No C# project contains " + path7.relative(tab.ws.root, tab.file));
       await applyOwner(tab, owner, generation);
     })();
     try {
@@ -4982,6 +5268,16 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       result = { data: result.data, legend: server.tokenLegend };
     if (navigation.has(method)) {
       result = await workspaceLocations(tab.ws, result, signal);
+      if (method !== "definition" || !result.length) {
+        const index = await indexFor(tab.ws).read();
+        index.related ??= { paths: index.paths.filter((f) => readable.test(f) && !/\.csx?$/i.test(f)), signatures: index.signatures };
+        const contract = method === "implementation" && index.related.paths.some((p) => /\.(fs[ix]?|vb)$/i.test(p)) ? await server.sendRequest("orca/contract", { textDocument: { uri: tab.uri }, position: params.position }, signal) : null;
+        if (index.related.paths.length && (method !== "implementation" || contract?.length)) {
+          const other = await sourceLocations(tab.ws, index.related, path7.relative(tab.ws.root, tab.file), params.position, method, signal, tab.text, contract);
+          if (tabs.get(id) !== tab || tab.revision !== revision) return null;
+          result.push(...other.map((r) => ({ ...r, label: r.label + " \xB7 source candidate" })));
+        }
+      }
       if (method === "definition" && !result.length) {
         const document = await server.sendRequest("orca/externalDefinition", { textDocument: { uri: tab.uri }, position: params.position }, signal);
         if (tabs.get(id) !== tab || tab.revision !== revision) return null;
@@ -4996,13 +5292,13 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     return { transfer: token, length: json.length };
   });
   register("preview", async ({ path: rel, range }, id, signal) => {
-    const tab = binding(id);
-    const file = await resolveFile(tab.ws.root, rel, /\.csx?$/i);
+    const tab = readers.get(id) || binding(id);
+    const file = await resolveFile(tab.ws.root, rel, readable);
     const live = servers.get(tab.group)?.documents.get(pathToFileURL2(file).href);
     const info = live || await stat2(file);
     const version = live ? "live:" + live.version : "disk:" + info.mtimeMs + ":" + info.size;
     if (tab.preview?.file !== file || tab.preview.version !== version) {
-      const text = live?.text ?? await readFile3(file, { encoding: "utf8", signal });
+      const text = live?.text ?? await readFile4(file, { encoding: "utf8", signal });
       tab.preview = { file, version, lines: text.split(/\r?\n/) };
     }
     const firstLine = Math.max(0, range.start.line - 3);
@@ -5056,6 +5352,11 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     if (!offset) resetSearch(session);
     if (!query.startsWith("#")) return { rows: searchFiles(await indexFor(ws).read(), query) };
     const pattern = query.slice(1).trim();
+    const sourceReader = readers.get(id);
+    if (sourceReader && sourceReader.ws.id === ws.id) {
+      const symbols = await sourceLocations(ws, await indexFor(ws).read(), sourceReader.path, null, "documentSymbol", signal);
+      return { rows: symbols.filter((s) => s.name.toLowerCase().includes(pattern.toLowerCase())).slice(0, 100).map((s) => ({ ...s, path: sourceReader.path, detail: sourceReader.path })), target: sourceReader.path };
+    }
     const tab = tabs.get(id);
     session.target ||= tab?.ws.id === ws.id && tab.target || lastTargets.get(ws.id);
     const target = session.target;
@@ -5094,24 +5395,24 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     if (session?.token !== token) throw Error("Open Quick Open again.");
     const ws = await workspace();
     if (ws.root !== session.ws.root || ws.id !== session.ws.id) throw Error("The active workspace changed.");
-    if (/\.csx?$/i.test(rel)) return openFile(ws, rel, range, { target: session.target });
+    if (readable.test(rel)) return openFile(ws, rel, range, { target: session.target });
     await resolveFile(ws.root, rel, /./);
     await orca.host.call("editor.open", { workspaceId: ws.id, path: rel });
   });
   register("resultPart", ({ method, token, offset }, id) => {
-    const tab = binding(id);
+    const tab = readers.get(id) || binding(id);
     const response = tab.responses?.get(method);
     if (!response || response.token !== token) return null;
     const part = response.json.slice(offset, offset + 24e3);
     if (offset + part.length >= response.json.length) tab.responses.delete(method);
     return part;
   });
-  async function openFile(ws, rel, range, context) {
-    const file = await resolveFile(ws.root, rel, /\.csx?$/i);
+  async function openFile(ws, rel, range, context2) {
+    const file = await resolveFile(ws.root, rel, readable);
     for (const [k2, j] of jumps) if (j.expires <= Date.now()) jumps.delete(k2);
     const k = key(ws.id, file);
     jumps.delete(k);
-    const jump = { workspaceId: ws.id, path: rel, ...context, range, expires: Date.now() + 12e4 };
+    const jump = { workspaceId: ws.id, path: rel, ...context2, range, expires: Date.now() + 12e4 };
     jumps.set(k, jump);
     try {
       await orca.host.call("editor.open", { workspaceId: ws.id, path: rel });
@@ -5119,7 +5420,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       if (jumps.get(k) === jump) jumps.delete(k);
       throw e;
     }
-    const dest = [...tabs.values()].find((t) => t.ws.id === ws.id && t.file === file);
+    const dest = [...tabs.values(), ...readers.values(), ...passive.values()].find((t) => t.ws.id === ws.id && t.file === file);
     if (dest && jumps.get(k) === jump) {
       if (jump.owner && jump.membership === indexFor(ws).membership && (dest.project !== jump.owner.project || dest.target !== jump.owner.target)) {
         await applyOwner(dest, jump.owner, jump.membership);
@@ -5130,12 +5431,12 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     }
   }
   register("open", ({ path: rel, range }, id) => {
-    const tab = binding(id);
+    const tab = readers.get(id) || binding(id);
     return openFile(tab.ws, rel, range, { target: tab.target });
   });
   register(
     "restore",
-    () => run(dotnet(), ["tool", "restore", "--tool-manifest", path6.join(serverDir, "dotnet-tools.json")], {
+    () => run(dotnet(), ["tool", "restore", "--tool-manifest", path7.join(serverDir, "dotnet-tools.json")], {
       cwd: serverDir
     }).then(() => true)
   );
@@ -5164,6 +5465,8 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     return true;
   });
   register("close", (_, id) => {
+    passive.delete(id);
+    readers.delete(id);
     endSearch(id);
     return release(id);
   });
@@ -5173,10 +5476,13 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     for (const cache of indexes.values()) cache.close();
     for (const server of servers.values()) {
       clearTimeout(server.idleTimer);
+      clearTimeout(server.suspendTimer);
       server.stop();
     }
     servers.clear();
     for (const tab of [...tabs.values(), ...previews.values()]) clearTimeout(tab.expiry);
+    passive.clear();
+    readers.clear();
     tabs.clear();
     previews.clear();
   };

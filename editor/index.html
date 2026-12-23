@@ -537,9 +537,18 @@ h2 {
 #external-definition header { display: flex; justify-content: space-between; align-items: center; }
 #external-source .cm-editor { max-height: 65vh; }
 #external-source .cm-scroller { overflow: auto; }
+#first-screen {
+  margin: 0;
+  padding: 4px 0 0 4ch;
+  font: var(--weight, 400) var(--size)/var(--leading) var(--mono);
+  color: var(--code);
+  overflow: hidden;
+  height: 100%;
+  tab-size: 4;
+}
 </style>
   </head>
-  <body>
+  <body data-language="cs">
     <header id="bar">
       <nav id="crumbs" aria-label="File breadcrumb"></nav>
       <button id="connect">Connect this file</button>
@@ -557,7 +566,7 @@ h2 {
       </button>
     </header>
     <div id="commands" role="menu" aria-label="C# navigation" hidden></div>
-    <main id="editor" aria-label="C# source editor"></main>
+    <main id="editor" aria-label="C# source editor"><pre id="first-screen"></pre></main>
     <dialog id="picker" aria-labelledby="heading">
       <h2 id="heading"></h2>
       <input id="query" aria-label="Filter by workspace path" placeholder="Filter by workspace path" />
@@ -569,6 +578,66 @@ h2 {
       <header><h2 id="external-title"></h2><button id="external-close">Close</button></header>
       <div id="external-source"></div>
     </dialog>
+    <script>// Show the visible source while the full parser and keyboard bindings load.
+window.readerSession = orca.document.session()
+window.readerSession
+  .then((session) => {
+    const box = document.getElementById('first-screen')
+    if (!box) return
+    const lang = document.body.dataset.language
+    const xml = lang === 'xaml' || lang === 'razor'
+    const vb = lang === 'vb'
+    const words = xml
+      ? /<!--[\s\S]*?(?:-->|$)|@\*[\s\S]*?(?:\*@|$)|"[^"]*"|'[^']*'|<\/?[\w.:_-]+|@[\w.]+|[\w:-]+(?=\s*=)/g
+      : vb
+        ? /'.*|"(?:[^"]|"")*"|\b(?:Class|End|Sub|Function|Public|Private|Imports|Namespace|As|Dim|String|Integer|If|Then|Else|Return|Property|New|Module|Interface)\b|\b\d+\b/gi
+        : /\/\/.*|\/\*[\s\S]*?(?:\*\/|$)|"""[\s\S]*?(?:"""|$)|"(?:[^"\\\n]|\\.)*"|\b(?:namespace|using|open|module|let|type|member|class|record|struct|interface|public|private|internal|static|sealed|override|void|new|int|bool|string|var|async|await|return|if|else|foreach|in|true|false|null)\b|\b[A-Z]\w*|\b\d+\b/g
+    const max = Math.min(100, Math.ceil(innerHeight / 18))
+    const text = session.value.slice(0, 16384).replace(/\r\n?/g, '\n').split('\n', max).join('\n')
+    const fragment = document.createDocumentFragment()
+    let offset = 0
+    for (const match of text.matchAll(words)) {
+      const token = match[0],
+        first = token[0]
+      fragment.append(text.slice(offset, match.index))
+      const span = document.createElement('span')
+      const color =
+        first === '/' || (vb && first === "'") || token.startsWith('<!--') || token.startsWith('@*')
+          ? 'comment'
+          : first === '"' || first === "'"
+            ? 'string'
+            : /\d/.test(first)
+              ? 'number'
+              : first === '<' || (!vb && /[A-Z]/.test(first))
+                ? 'type'
+                : 'keyword'
+      span.style.color = 'var(--' + color + ')'
+      span.textContent = token
+      fragment.append(span)
+      offset = match.index + token.length
+    }
+    fragment.append(text.slice(offset))
+    box.append(fragment)
+    box.onmousedown = (e) => {
+      if (!(e.metaKey || e.ctrlKey)) return
+      const point = document.caretPositionFromPoint(e.clientX, e.clientY)
+      if (!point || !box.contains(point.offsetNode)) return
+      const range = document.createRange()
+      range.selectNodeContents(box)
+      range.setEnd(point.offsetNode, point.offset)
+      window.readerJump = {
+        offset: range.toString().length,
+        alt: e.altKey,
+        shift: e.shiftKey,
+        text: session.value,
+      }
+      e.preventDefault()
+    }
+  })
+  .catch((error) => {
+    document.getElementById('status').textContent = error.message
+  })
+</script>
     <script type="module" src="./bundle.js"></script>
   </body>
 </html>

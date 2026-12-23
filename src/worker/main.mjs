@@ -1,3 +1,4 @@
+import { readable, sourceLocations } from './source-navigation.mjs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
@@ -21,7 +22,7 @@ const toolDir = fileURLToPath(new URL('./server/', import.meta.url))
 let shutdown
 
 export function createWorker(orca, serverDir = toolDir, startServer = (options) => new Roslyn(options)) {
-  const tabs = new Map(),
+  const passive = new Map(), readers = new Map(), tabs = new Map(),
     previews = new Map(),
     editorRoutes = new Map(),
     servers = new Map(),
@@ -99,6 +100,22 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     jumps.delete(id)
     return jump?.expires > Date.now() ? jump.range : null
   }
+  function resetIdle(group, server) {
+    clearTimeout(server.suspendTimer)
+    server.suspendTimer = setTimeout(() => {
+      if (servers.get(group) !== server) return
+      if (server.pending || [...searches.values()].some(s => s.page?.server === server)) return resetIdle(group,server)
+      servers.delete(group)
+      clearTimeout(server.idleTimer)
+      server.stop()
+      for (const tab of tabs.values()) if (tab.group === group) {
+        tabs.delete(tab.id)
+        clearTimeout(tab.expiry)
+        post(tab,'idle',{})
+      }
+    }, 120000)
+    server.suspendTimer.unref()
+  }
   async function service(tab) {
     const { group } = tab
     const { membership } = indexFor(tab.ws)
@@ -106,6 +123,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     if (server && (server.membership !== membership || server.restored)) {
       servers.delete(group)
       clearTimeout(server.idleTimer)
+      clearTimeout(server.suspendTimer)
       server.stop()
       server = null
     }
@@ -121,6 +139,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
         onExit: (reason) => {
           if (servers.get(group) !== server) return
           servers.delete(group)
+          clearTimeout(server.suspendTimer)
           for (const t of tabs.values())
             if (t.group === group) post(t, 'disconnected', { reason: reason.slice(-500) })
         },
@@ -137,6 +156,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     }
     clearTimeout(server.idleTimer)
     await Promise.all([server.ready, server.replay])
+    if (servers.get(group)===server) resetIdle(group,server)
     return server
   }
   function retireWhenIdle(group, server) {
@@ -149,6 +169,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     server.idleTimer = setTimeout(() => {
       if (!idle()) return
       servers.delete(group)
+      clearTimeout(server.suspendTimer)
       server.stop()
     }, 30000)
     server.idleTimer.unref()
@@ -191,7 +212,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
       signal?.throwIfAborted()
       await Promise.all(
         paths.slice(i, i + 32).map(async (rel) => {
-          const file = await resolveFile(ws.root, rel, /\.csx?$/i).catch(() => null)
+          const file = await resolveFile(ws.root, rel, readable).catch(() => null)
           if (file) safe.set(rel, path.relative(ws.root, file))
         }),
       )
@@ -248,6 +269,37 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
       throw Error('Open a local workspace file to connect Roslyn.')
     return identity
   }
+  register('reader', async (_, id, signal, panel) => {
+    const identity = documentIdentity(panel)
+    if (!identity) return {pending:[...jumps.values()].some(j=>j.expires>Date.now())}
+    const ws = await workspace(identity.workspaceId)
+    const file = await resolveFile(ws.root, identity.path, readable)
+    const reader = { ws, file, path:path.relative(ws.root,file), id }
+    const pending = jumps.get(key(ws.id,file))
+    if (/\.csx?$/i.test(file)) {
+      passive.set(id, reader)
+      return { path:reader.path, pending:pending?.expires > Date.now() }
+    }
+    readers.set(id, reader)
+    return { path:reader.path, workspaceId:ws.id, range:takeJump(reader) }
+  })
+  register('sourceFeature', async ({method,params}, id, signal) => {
+    const reader = readers.get(id)
+    if (!reader || (!navigation.has(method) && method!=='documentSymbol')) throw Error('Reopen the source file.')
+    const { ws } = reader
+    const current = await workspace(ws.id)
+    if (current.root!==ws.root) throw Error('Workspace changed.')
+    const index = await indexFor(ws).read()
+    const rows = await sourceLocations(ws,index,reader.path,params.position,method,signal)
+    if (method === 'references') for (const row of rows) row.label += ' · source candidate'
+    if (readers.get(id)!==reader) return null
+    const json = JSON.stringify(rows)
+    if (Buffer.byteLength(json) <= 200000) return rows
+    const token = randomUUID()
+    reader.responses ??= new Map()
+    reader.responses.set(method, { token, json })
+    return { transfer:token, length:json.length }
+  })
   register('prepare', async ({ warm = true, background = false, ...input }, id, signal, panel) => {
     if (!input.hash || (!input.bytes && !documentIdentity(panel))) return
     // A reloaded editor frame may inherit a panel id that is still bound.
@@ -489,6 +541,17 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
       result = { data: result.data, legend: server.tokenLegend }
     if (navigation.has(method)) {
       result = await workspaceLocations(tab.ws, result, signal)
+      if (method !== 'definition' || !result.length) {
+        const index = await indexFor(tab.ws).read()
+        index.related ??= { paths:index.paths.filter(f=>readable.test(f) && !/\.csx?$/i.test(f)), signatures:index.signatures }
+        const contract = method === 'implementation' && index.related.paths.some(p=>/\.(fs[ix]?|vb)$/i.test(p))
+          ? await server.sendRequest('orca/contract', {textDocument:{uri:tab.uri},position:params.position}, signal) : null
+        if (index.related.paths.length && (method!=='implementation' || contract?.length)) {
+          const other = await sourceLocations(tab.ws,index.related,path.relative(tab.ws.root,tab.file),params.position,method,signal,tab.text,contract)
+          if (tabs.get(id)!==tab || tab.revision!==revision) return null
+          result.push(...other.map(r=>({...r,label:r.label+' · source candidate'})))
+        }
+      }
       if (method === 'definition' && !result.length) {
         const document = await server.sendRequest('orca/externalDefinition', { textDocument: { uri: tab.uri }, position: params.position }, signal)
         if (tabs.get(id) !== tab || tab.revision !== revision) return null
@@ -504,8 +567,8 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     return { transfer: token, length: json.length }
   })
   register('preview', async ({ path: rel, range }, id, signal) => {
-    const tab = binding(id)
-    const file = await resolveFile(tab.ws.root, rel, /\.csx?$/i)
+    const tab = readers.get(id) || binding(id)
+    const file = await resolveFile(tab.ws.root, rel, readable)
     const live = servers.get(tab.group)?.documents.get(pathToFileURL(file).href)
     const info = live || (await stat(file))
     const version = live ? 'live:' + live.version : 'disk:' + info.mtimeMs + ':' + info.size
@@ -569,6 +632,12 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     if (!offset) resetSearch(session)
     if (!query.startsWith('#')) return { rows: searchFiles(await indexFor(ws).read(), query) }
     const pattern = query.slice(1).trim()
+    const sourceReader = readers.get(id)
+    if (sourceReader && sourceReader.ws.id===ws.id) {
+      const symbols = await sourceLocations(ws,await indexFor(ws).read(),sourceReader.path,null,'documentSymbol',signal)
+      return { rows:symbols.filter(s=>s.name.toLowerCase().includes(pattern.toLowerCase())).slice(0,100)
+        .map(s=>({...s,path:sourceReader.path,detail:sourceReader.path})),target:sourceReader.path }
+    }
     const tab = tabs.get(id)
     session.target ||=
       (tab?.ws.id === ws.id && tab.target) || lastTargets.get(ws.id)
@@ -606,12 +675,12 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     if (session?.token !== token) throw Error('Open Quick Open again.')
     const ws = await workspace()
     if (ws.root !== session.ws.root || ws.id !== session.ws.id) throw Error('The active workspace changed.')
-    if (/\.csx?$/i.test(rel)) return openFile(ws, rel, range, { target: session.target })
+    if (readable.test(rel)) return openFile(ws, rel, range, { target: session.target })
     await resolveFile(ws.root, rel, /./)
     await orca.host.call('editor.open', { workspaceId: ws.id, path: rel })
   })
   register('resultPart', ({ method, token, offset }, id) => {
-    const tab = binding(id)
+    const tab = readers.get(id) || binding(id)
     const response = tab.responses?.get(method)
     if (!response || response.token !== token) return null
     const part = response.json.slice(offset, offset + 24000)
@@ -619,7 +688,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     return part
   })
   async function openFile(ws, rel, range, context) {
-    const file = await resolveFile(ws.root, rel, /\.csx?$/i)
+    const file = await resolveFile(ws.root, rel, readable)
     for (const [k, j] of jumps) if (j.expires <= Date.now()) jumps.delete(k)
     const k = key(ws.id, file)
     jumps.delete(k)
@@ -631,7 +700,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
       if (jumps.get(k) === jump) jumps.delete(k)
       throw e
     }
-    const dest = [...tabs.values()].find((t) => t.ws.id === ws.id && t.file === file)
+    const dest = [...tabs.values(), ...readers.values(), ...passive.values()].find((t) => t.ws.id === ws.id && t.file === file)
     if (dest && jumps.get(k) === jump) {
       if (jump.owner && jump.membership === indexFor(ws).membership &&
           (dest.project !== jump.owner.project || dest.target !== jump.owner.target)) {
@@ -643,7 +712,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     }
   }
   register('open', ({ path: rel, range }, id) => {
-    const tab = binding(id)
+    const tab = readers.get(id) || binding(id)
     return openFile(tab.ws, rel, range, { target: tab.target })
   })
   register('restore', () =>
@@ -676,6 +745,8 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     return true
   })
   register('close', (_, id) => {
+    passive.delete(id)
+    readers.delete(id)
     endSearch(id)
     return release(id)
   })
@@ -685,10 +756,13 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     for (const cache of indexes.values()) cache.close()
     for (const server of servers.values()) {
       clearTimeout(server.idleTimer)
+      clearTimeout(server.suspendTimer)
       server.stop()
     }
     servers.clear()
     for (const tab of [...tabs.values(), ...previews.values()]) clearTimeout(tab.expiry)
+    passive.clear()
+    readers.clear()
     tabs.clear()
     previews.clear()
   }

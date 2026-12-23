@@ -343,3 +343,12 @@ h2 {
 #external-definition header { display: flex; justify-content: space-between; align-items: center; }
 #external-source .cm-editor { max-height: 65vh; }
 #external-source .cm-scroller { overflow: auto; }
+#first-screen {
+  margin: 0;
+  padding: 4px 0 0 4ch;
+  font: var(--weight, 400) var(--size)/var(--leading) var(--mono);
+  color: var(--code);
+  overflow: hidden;
+  height: 100%;
+  tab-size: 4;
+}

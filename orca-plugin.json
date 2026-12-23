@@ -2,10 +2,10 @@
   "manifestVersion": 2,
   "execution": "trusted-worker",
   "id": "dotnet-navigation",
-  "name": "C# Navigation",
-  "description": "Highlight .NET files and navigate C# declarations, implementations, references and symbols.",
+  "name": ".NET Navigation",
+  "description": "Read and navigate C#, Razor, F#, Visual Basic and XAML in local .NET workspaces.",
   "license": "MIT",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "engines": {
     "orca": ">=1.4.285"
   },
@@ -31,6 +31,54 @@
         "frame": "isolated",
         "priority": "default",
         "contentKind": "text"
+      },
+      {
+        "id": "fs-editor",
+        "title": "F#",
+        "extensions": [
+          ".fs",
+          ".fsi",
+          ".fsx"
+        ],
+        "entry": "editor/fs.html",
+        "frame": "isolated",
+        "priority": "default",
+        "contentKind": "text"
+      },
+      {
+        "id": "vb-editor",
+        "title": "Visual Basic",
+        "extensions": [
+          ".vb"
+        ],
+        "entry": "editor/vb.html",
+        "frame": "isolated",
+        "priority": "default",
+        "contentKind": "text"
+      },
+      {
+        "id": "razor-editor",
+        "title": "Razor",
+        "extensions": [
+          ".razor",
+          ".cshtml"
+        ],
+        "entry": "editor/razor.html",
+        "frame": "isolated",
+        "priority": "default",
+        "contentKind": "text"
+      },
+      {
+        "id": "xaml-editor",
+        "title": "XAML",
+        "extensions": [
+          ".xaml",
+          ".axaml"
+        ],
+        "entry": "editor/xaml.html",
+        "frame": "isolated",
+        "priority": "default",
+        "contentKind": "text"
       }
     ],
     "syntaxes": [
@@ -44,6 +92,26 @@
           ".cs",
           ".csx",
           ".cake"
+        ]
+      },
+      {
+        "id": "fsharp",
+        "title": "F#",
+        "scopeName": "source.fsharp",
+        "path": "syntaxes/fsharp.tmLanguage.json",
+        "extensions": [
+          ".fs",
+          ".fsi",
+          ".fsx"
+        ]
+      },
+      {
+        "id": "visual-basic",
+        "title": "Visual Basic",
+        "scopeName": "source.vbnet",
+        "path": "syntaxes/visual-basic.tmLanguage.json",
+        "extensions": [
+          ".vb"
         ]
       },
       {

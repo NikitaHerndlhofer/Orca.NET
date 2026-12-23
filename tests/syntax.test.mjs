@@ -102,6 +102,8 @@ test('the editor preview fixture tokenizes within Orca line limits', async () =>
 
 test('review files have real token scopes in the packaged grammars', async () => {
   for (const [ext, source, needle, scope] of [
+    ['.fs', 'let answer = 42', 'let', 'keyword.control'],
+    ['.vb', 'Public Class Demo', 'Class', 'keyword.control'],
     ['.razor', '@page "/home"', '@page', 'keyword.control'],
     ['.cshtml', '<ProductCard Name="@Model.Name" />', 'ProductCard', 'entity.name.tag'],
     ['.razor', '@code { public int Value { get; set; } }', 'public', 'keyword.control'],
