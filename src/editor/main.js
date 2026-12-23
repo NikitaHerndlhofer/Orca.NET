@@ -462,7 +462,10 @@ async function navigate(method, label, peek = false) {
   const pos = onWord ? word.from + Math.floor((word.to - word.from) / 2) : selection.head
   const position = at(state.doc, pos)
   if (!bound) {
+    navigationRequest?.abort()
+    const pending = (navigationRequest = new AbortController())
     return connect((step) => {
+      if (pending.signal.aborted) return
       if (!state.doc.eq(view.state.doc)) {
         status('The source changed. Select the symbol again.')
         return

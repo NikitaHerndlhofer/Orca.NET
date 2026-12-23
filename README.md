@@ -69,3 +69,9 @@ Rebuild after changing SDK major versions.
 ## License and credits
 
 Based on [gabisonia/orca-csharp](https://github.com/gabisonia/orca-csharp/tree/7b5c888d308263a0933e4e37ba1863448098e8e2) and [gaoshang212/orca-csharp](https://github.com/gaoshang212/orca-csharp/tree/fef2711704172796084f8654569a354e48c45a4a). See [MIT license](LICENSE), [syntax license](licenses/gaoshang212-LICENSE.txt), [grammar notices](THIRD_PARTY_NOTICES.md) and [dependency notices](THIRD-PARTY-NOTICES.txt).
+
+## Verification
+
+Run `npm run verify` from a checkout with Node, npm, Git, the .NET SDK and the Orca CLI. It installs dependencies in a temporary directory, rebuilds the plugin, checks the shipped files for drift, validates both packages and runs the browser and worker tests. It leaves logs and screenshots in `.orca/verify/run-*`. The tests use fictional workspaces and a simulated Orca host. They do not install or enable the plugin.
+
+Use `npm run verify -- --portable` without Orca Desktop. Add `--stress` for reader startup samples and the 6,003-file solution. See the [verification guide](.cursor/skills/verify-orca-dotnet/SKILL.md) for focused checks and evidence.
