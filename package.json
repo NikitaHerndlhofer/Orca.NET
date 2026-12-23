@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node --max-old-space-size=4096 scripts/build.mjs",
     "setup:server": "dotnet tool restore --tool-manifest server/dotnet-tools.json",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
     "verify": "node scripts/verify.mjs"

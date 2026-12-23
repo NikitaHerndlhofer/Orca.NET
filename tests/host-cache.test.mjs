@@ -8,10 +8,14 @@ import { roslynHostArgs } from '../src/worker/workspace.mjs'
 
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'host-cache-'))
-  const env = process.env
-  process.env = { ...env, PATH: root + path.delimiter + env.PATH, NUGET_PACKAGES: root }
+  const previousPath = process.env.PATH
+  const packages = process.env.NUGET_PACKAGES
+  process.env.PATH = root + path.delimiter + previousPath
+  process.env.NUGET_PACKAGES = root
   t.after(async () => {
-    process.env = env
+    process.env.PATH = previousPath
+    if (packages === undefined) delete process.env.NUGET_PACKAGES
+    else process.env.NUGET_PACKAGES = packages
     await rm(root, { recursive: true, force: true })
   })
   await writeFile(path.join(root, 'dotnet'), `#!/bin/sh
