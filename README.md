@@ -6,10 +6,10 @@ Orca.NET is a community plugin for [Orca Desktop](https://orca.dev). Follow C# c
 
 ## Getting started
 
-Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. With Orca running, install from GitHub.
+Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. With Orca running, install [Orca.NET 1.0.0](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.0) from GitHub.
 
 ```sh
-orca plugin install NikitaHerndlhofer/Orca.NET
+orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.0
 ```
 
 Review the permissions and follow the approval prompt. The plugin appears as **.NET Navigation**. Its read-only view uses a trusted worker to open destination tabs and run Roslyn. The first run builds the helper and needs NuGet access. MSBuild evaluates projects under your account. Open only trusted workspaces.
