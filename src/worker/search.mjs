@@ -45,16 +45,15 @@ export function workspaceIndex(root, onRestore) {
       if (!index || fresh) {
         if (fresh) sizes.clear()
         const pending = indexWorkspace(root).then(inventory => {
-          if (index === pending) {
-            // A forced inventory read can discover a new source before its watcher event arrives.
-            if (knownSources && (inventory.files.length !== knownSources.size ||
-                inventory.files.some(file => !knownSources.has(file)))) {
-              state.membership++
-              state.generation++
-              state.owners.clear()
-            }
-            knownSources = new Set(inventory.files)
+          // A watcher event or newer read can supersede a scan while readdir is pending.
+          if (index !== pending) return state.read()
+          if (knownSources && (inventory.files.length !== knownSources.size ||
+              inventory.files.some(file => !knownSources.has(file)))) {
+            state.membership++
+            state.generation++
+            state.owners.clear()
           }
+          knownSources = new Set(inventory.files)
           return { ...inventory, sizes, signatures: watcher ? signatures : null }
         }).catch((error) => {
           if (index === pending) index = null

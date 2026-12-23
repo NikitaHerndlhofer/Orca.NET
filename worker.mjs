@@ -4533,14 +4533,13 @@ function workspaceIndex(root, onRestore) {
       if (!index || fresh) {
         if (fresh) sizes.clear();
         const pending2 = indexWorkspace(root).then((inventory) => {
-          if (index === pending2) {
-            if (knownSources && (inventory.files.length !== knownSources.size || inventory.files.some((file) => !knownSources.has(file)))) {
-              state.membership++;
-              state.generation++;
-              state.owners.clear();
-            }
-            knownSources = new Set(inventory.files);
+          if (index !== pending2) return state.read();
+          if (knownSources && (inventory.files.length !== knownSources.size || inventory.files.some((file) => !knownSources.has(file)))) {
+            state.membership++;
+            state.generation++;
+            state.owners.clear();
           }
+          knownSources = new Set(inventory.files);
           return { ...inventory, sizes, signatures: watcher ? signatures : null };
         }).catch((error) => {
           if (index === pending2) index = null;

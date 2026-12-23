@@ -104,3 +104,17 @@ test('Roslyn pages the ranked workspace snapshot across edits and concurrent pic
   await server.sendRequest('orca/releaseSymbolPage', { token: 'first' })
   await assert.rejects(page('first', 100))
 })
+
+test('a scan invalidated before it finishes cannot give readers a detached inventory', async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'orca-index-')))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(path.join(root, 'Before.cs'), 'class Before {}')
+  const cache = workspaceIndex(root)
+  t.after(() => cache.close())
+  const initial = cache.read()
+  // Deliver a structural notification while the first asynchronous readdir is still pending.
+  cache.invalidate(true)
+  const current = await cache.read()
+  assert.deepEqual(current.files, ['Before.cs'])
+  assert.equal(await initial, current)
+})
