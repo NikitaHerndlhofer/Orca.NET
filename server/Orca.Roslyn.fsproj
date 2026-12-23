@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net$(NETCoreAppMaximumVersion)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <CSharpLsDir>$(NuGetPackageRoot)/csharp-ls/$(CSharpLsVersion)/tools/net10.0/any</CSharpLsDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The build supplies the version from dotnet-tools.json. At runtime the
+         host uses the tool's deps.json and its own SDK-matched runtimeconfig. -->
+    <PackageDownload Include="csharp-ls" Version="[$(CSharpLsVersion)]" />
+    <Reference Include="$(CSharpLsDir)/*.dll" Private="false" />
+    <Reference Include="$(MSBuildBinPath)/Microsoft.Build.dll" Private="false" />
+    <Reference Include="$(MSBuildBinPath)/Microsoft.Build.Framework.dll" Private="false" />
+    <Compile Include="ProjectTargets.fs" />
+    <Compile Include="ExternalDefinition.fs" />
+    <Compile Include="Implementation.fs" />
+    <Compile Include="WorkspaceSymbols.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,112 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "dotnet-navigation",
+  "name": "C# Navigation",
+  "description": "Highlight .NET files and navigate C# declarations, implementations, references and symbols.",
+  "license": "MIT",
+  "version": "0.22.0",
+  "engines": {
+    "orca": ">=1.4.285"
+  },
+  "main": "worker.mjs",
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    }
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "id": "csharp-editor",
+        "title": "C#",
+        "extensions": [
+          ".cs",
+          ".csx"
+        ],
+        "entry": "editor/index.html",
+        "frame": "isolated",
+        "priority": "default",
+        "contentKind": "text"
+      }
+    ],
+    "syntaxes": [
+      {
+        "id": "csharp",
+        "title": "C#",
+        "scopeName": "source.cs",
+        "path": "syntaxes/csharp.tmLanguage.json",
+        "configuration": "syntaxes/language-configuration.json",
+        "extensions": [
+          ".cs",
+          ".csx",
+          ".cake"
+        ]
+      },
+      {
+        "id": "solution-filter",
+        "title": "Solution Filter",
+        "scopeName": "source.json.slnf",
+        "path": "syntaxes/solution-filter.tmLanguage.json",
+        "extensions": [
+          ".slnf"
+        ]
+      },
+      {
+        "id": "editorconfig",
+        "title": "EditorConfig",
+        "scopeName": "source.editorconfig",
+        "path": "syntaxes/editorconfig.tmLanguage.json",
+        "extensions": [
+          ".editorconfig"
+        ]
+      },
+      {
+        "id": "dotnet-xml",
+        "title": ".NET XML",
+        "scopeName": "text.xml.dotnet",
+        "path": "syntaxes/dotnet-xml.tmLanguage.json",
+        "extensions": [
+          ".csproj",
+          ".fsproj",
+          ".vbproj",
+          ".props",
+          ".targets",
+          ".slnx",
+          ".xaml",
+          ".axaml",
+          ".resx",
+          ".config",
+          ".nuspec",
+          ".pubxml",
+          ".runsettings",
+          ".filters",
+          ".proj",
+          ".vsixmanifest"
+        ]
+      },
+      {
+        "id": "razor",
+        "title": "Razor",
+        "scopeName": "text.html.razor",
+        "path": "syntaxes/razor.tmLanguage.json",
+        "extensions": [
+          ".razor",
+          ".cshtml"
+        ]
+      },
+      {
+        "id": "solution",
+        "title": "Visual Studio Solution",
+        "scopeName": "source.sln",
+        "path": "syntaxes/solution.tmLanguage.json",
+        "extensions": [
+          ".sln"
+        ]
+      }
+    ]
+  }
+}

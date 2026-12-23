@@ -1,0 +1,9 @@
+node_modules/
+.orca/
+dist/
+**/bin/
+**/obj/
+.DS_Store
+.env
+.env.*
+!.env.example

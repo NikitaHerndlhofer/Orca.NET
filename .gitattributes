@@ -1,0 +1,4 @@
+/worker.mjs text eol=lf linguist-generated -whitespace
+/editor/bundle.js text eol=lf linguist-generated
+/editor/index.html text eol=lf linguist-generated
+/THIRD-PARTY-NOTICES.txt text eol=lf linguist-generated -whitespace

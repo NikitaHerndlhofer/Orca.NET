@@ -1,0 +1,21 @@
+{
+  "scopeName": "source.editorconfig",
+  "patterns": [
+    {
+      "name": "comment.line",
+      "match": "^[ \\t]*[#;].*$"
+    },
+    {
+      "name": "entity.name.section",
+      "match": "^\\[.*\\]"
+    },
+    {
+      "name": "variable.other",
+      "match": "[\\w.-]+(?=\\s*=)"
+    },
+    {
+      "name": "constant.language",
+      "match": "\\b(true|false|warning|error|suggestion|silent|none)\\b"
+    }
+  ]
+}

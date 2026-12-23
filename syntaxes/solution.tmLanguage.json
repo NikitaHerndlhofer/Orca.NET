@@ -1,0 +1,23 @@
+{
+  "scopeName": "source.sln",
+  "patterns": [
+    {
+      "name": "comment.line.number-sign",
+      "match": "#.*"
+    },
+    {
+      "name": "keyword.control.sln",
+      "match": "\\b(?:Project|EndProject|Global|EndGlobal|GlobalSection|EndGlobalSection|ProjectSection|EndProjectSection|preSolution|postSolution)\\b"
+    },
+    {
+      "name": "constant.other.guid",
+      "match": "\\{[a-fA-F0-9-]{36}\\}"
+    },
+    {
+      "name": "string.quoted.double",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": []
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Libraries/" />
+  <Folder Name="/Libraries/Contracts/">
+    <Project Path="Core/Core.csproj" />
+  </Folder>
+  <Project Path="App/App.csproj" />
+</Solution>

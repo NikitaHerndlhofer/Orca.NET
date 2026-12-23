@@ -1,0 +1,206 @@
+{
+  "scopeName": "text.html.razor",
+  "patterns": [
+    {
+      "name": "comment.block.razor",
+      "begin": "@\\*",
+      "end": "\\*@",
+      "patterns": []
+    },
+    {
+      "name": "meta.block.razor",
+      "begin": "(@(?:code|functions)\\b\\s*|@)(\\{)",
+      "end": "}",
+      "patterns": [
+        {
+          "include": "#block"
+        },
+        {
+          "name": "comment.block.cs",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "patterns": []
+        },
+        {
+          "name": "comment.line.double-slash.cs",
+          "match": "//.*$"
+        },
+        {
+          "name": "string.quoted.double.cs",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.cs",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "keyword.control.cs",
+          "match": "\\b(?:public|private|protected|class|void|new|string|int|bool|var|if|else|for|foreach|in|return|async|await|Task|get|set|true|false|null)\\b"
+        },
+        {
+          "name": "entity.name.type.cs",
+          "match": "\\b[A-Z]\\w*"
+        },
+        {
+          "name": "constant.numeric.cs",
+          "match": "\\b\\d+\\b"
+        }
+      ]
+    },
+    {
+      "name": "meta.directive.razor",
+      "begin": "(?=@(?:page|model|using|inject|inherits|implements|namespace|attribute|layout|typeparam|rendermode|section|addTagHelper)\\b)",
+      "end": "$",
+      "patterns": [
+        {
+          "name": "keyword.control.razor",
+          "match": "@\\w+"
+        },
+        {
+          "name": "comment.block.cs",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "patterns": []
+        },
+        {
+          "name": "comment.line.double-slash.cs",
+          "match": "//.*$"
+        },
+        {
+          "name": "string.quoted.double.cs",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.cs",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "keyword.control.cs",
+          "match": "\\b(?:public|private|protected|class|void|new|string|int|bool|var|if|else|for|foreach|in|return|async|await|Task|get|set|true|false|null)\\b"
+        },
+        {
+          "name": "entity.name.type.cs",
+          "match": "\\b[A-Z]\\w*"
+        },
+        {
+          "name": "constant.numeric.cs",
+          "match": "\\b\\d+\\b"
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.razor",
+      "match": "@(?:if|else|foreach|for|switch|while|await)\\b"
+    },
+    {
+      "name": "variable.other.razor",
+      "match": "@[\\w.]+"
+    },
+    {
+      "name": "comment.block.xml",
+      "begin": "<!--",
+      "end": "-->",
+      "patterns": []
+    },
+    {
+      "name": "meta.tag.xml",
+      "begin": "</?(?=[\\w:])",
+      "end": "/?>",
+      "patterns": [
+        {
+          "name": "entity.other.attribute-name.xml",
+          "match": "[@:\\w.-]+(?=\\s*=)"
+        },
+        {
+          "name": "entity.name.tag.xml",
+          "match": "[\\w:.-]+"
+        },
+        {
+          "name": "string.quoted.double.xml",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "variable.other.binding",
+              "match": "\\$\\([^)]+\\)|@\\([^)]+\\)|\\{[^{}]+\\}"
+            },
+            {
+              "name": "constant.character.entity.xml",
+              "match": "&[#a-zA-Z0-9]+;"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.xml",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "variable.other.binding",
+              "match": "\\$\\([^)]+\\)|@\\([^)]+\\)|\\{[^{}]+\\}"
+            },
+            {
+              "name": "constant.character.entity.xml",
+              "match": "&[#a-zA-Z0-9]+;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "constant.character.entity.xml",
+      "match": "&[#a-zA-Z0-9]+;"
+    }
+  ],
+  "repository": {
+    "block": {
+      "name": "meta.block.cs",
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#block"
+        },
+        {
+          "name": "comment.block.cs",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "patterns": []
+        },
+        {
+          "name": "comment.line.double-slash.cs",
+          "match": "//.*$"
+        },
+        {
+          "name": "string.quoted.double.cs",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.cs",
+              "match": "\\\\."
+            }
+          ]
+        },
+        {
+          "name": "keyword.control.cs",
+          "match": "\\b(?:public|private|protected|class|void|new|string|int|bool|var|if|else|for|foreach|in|return|async|await|Task|get|set|true|false|null)\\b"
+        },
+        {
+          "name": "entity.name.type.cs",
+          "match": "\\b[A-Z]\\w*"
+        },
+        {
+          "name": "constant.numeric.cs",
+          "match": "\\b\\d+\\b"
+        }
+      ]
+    }
+  }
+}

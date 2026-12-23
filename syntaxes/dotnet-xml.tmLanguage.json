@@ -1,0 +1,76 @@
+{
+  "scopeName": "text.xml.dotnet",
+  "patterns": [
+    {
+      "name": "comment.block.xml",
+      "begin": "<!--",
+      "end": "-->",
+      "patterns": []
+    },
+    {
+      "name": "meta.preprocessor.xml",
+      "begin": "<\\?",
+      "end": "\\?>",
+      "patterns": []
+    },
+    {
+      "name": "string.unquoted.cdata",
+      "begin": "<!\\[CDATA\\[",
+      "end": "\\]\\]>",
+      "patterns": []
+    },
+    {
+      "name": "meta.tag.xml",
+      "begin": "</?(?=[\\w:])",
+      "end": "/?>",
+      "patterns": [
+        {
+          "name": "entity.other.attribute-name.xml",
+          "match": "[@:\\w.-]+(?=\\s*=)"
+        },
+        {
+          "name": "entity.name.tag.xml",
+          "match": "[\\w:.-]+"
+        },
+        {
+          "name": "string.quoted.double.xml",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "variable.other.binding",
+              "match": "\\$\\([^)]+\\)|@\\([^)]+\\)|\\{[^{}]+\\}"
+            },
+            {
+              "name": "constant.character.entity.xml",
+              "match": "&[#a-zA-Z0-9]+;"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.xml",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "variable.other.binding",
+              "match": "\\$\\([^)]+\\)|@\\([^)]+\\)|\\{[^{}]+\\}"
+            },
+            {
+              "name": "constant.character.entity.xml",
+              "match": "&[#a-zA-Z0-9]+;"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "variable.other.binding",
+      "match": "\\$\\([^)]+\\)|@\\([^)]+\\)|\\{[^{}]+\\}"
+    },
+    {
+      "name": "constant.character.entity.xml",
+      "match": "&[#a-zA-Z0-9]+;"
+    }
+  ]
+}

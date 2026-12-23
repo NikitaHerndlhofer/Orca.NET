@@ -1,0 +1,345 @@
+#bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 29px;
+  padding: 0 6px 0 12px;
+  border-bottom: 1px solid var(--border);
+  z-index: 2;
+}
+#crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+#crumbs:empty {
+  display: none;
+}
+#crumbs span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#crumbs span:last-child {
+  flex-shrink: 0;
+  max-width: 80%;
+  color: var(--fg);
+}
+#crumbs span + span::before {
+  content: '›';
+  margin: 0 6px;
+  color: var(--muted);
+}
+#crumbs,
+#status {
+  color: var(--muted);
+  font-size: 12px;
+}
+#status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#connect,
+#recover {
+  color: var(--focus);
+  white-space: nowrap;
+}
+#actions {
+  letter-spacing: 1px;
+}
+#commands,
+dialog,
+.cm-editor .cm-tooltip {
+  background: var(--popup);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 10px #0003;
+}
+#commands {
+  position: fixed;
+  z-index: 30;
+  min-width: 190px;
+  max-height: 80vh;
+  overflow: auto;
+  padding: 4px;
+  border-radius: 4px;
+}
+#commands button,
+#items button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 4px 8px;
+}
+#commands button:focus,
+#items button:focus {
+  background: var(--chosen);
+  color: var(--chosen-fg);
+}
+dialog {
+  width: min(520px, 94vw);
+  max-height: 80vh;
+  border-radius: 4px;
+  padding: 12px;
+}
+dialog::backdrop {
+  background: #0003;
+}
+h2 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+#query {
+  width: 100%;
+  margin-bottom: 6px;
+}
+#items {
+  max-height: 48vh;
+  overflow: auto;
+}
+#items button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#picker-message {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#picker-message:empty {
+  display: none;
+}
+#dismiss {
+  margin-top: 6px;
+}
+#editor {
+  min-height: 0;
+  flex: 1;
+}
+.cm-editor {
+  height: 100%;
+  color: var(--code);
+  background: var(--surface);
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-editor .cm-scroller,
+.source {
+  font: var(--weight, 400) var(--size)/var(--leading) var(--mono);
+  font-variant-ligatures: var(--ligatures, normal);
+}
+.cm-editor .cm-scroller {
+  overflow: auto;
+}
+.cm-editor .cm-gutters {
+  background: var(--surface);
+  color: var(--numbers);
+  border: 0;
+  padding-left: 3px;
+}
+.cm-editor .cm-activeLine {
+  /* CodeMirror paints selections underneath the line content. */
+  background: light-dark(rgb(0 0 0 / 4%), rgb(255 255 255 / 5%));
+}
+.cm-content .cm-selectionMatch {
+  background: color-mix(in srgb, var(--selection) 45%, transparent);
+}
+.cm-editor .cm-activeLineGutter {
+  background: var(--line);
+}
+.cm-editor .cm-activeLineGutter {
+  color: var(--fg);
+}
+.cm-editor .cm-cursor {
+  border-color: var(--code);
+}
+.cm-editor .cm-content {
+  caret-color: var(--code);
+}
+.cm-editor .cm-selectionBackground,
+.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: var(--selection);
+}
+.cm-content ::selection {
+  background: var(--selection);
+}
+.cm-editor .cm-matchingBracket {
+  background: var(--hover);
+  outline: 1px solid var(--numbers);
+  color: inherit;
+}
+.peek {
+  background: var(--popup);
+  color: var(--fg);
+  border-block: 2px solid var(--focus);
+  font:
+    12px system-ui,
+    sans-serif;
+}
+.peek header {
+  display: flex;
+  align-items: center;
+  padding: 3px 8px;
+  gap: 8px;
+  font-weight: 600;
+}
+.peek header span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.peek header button {
+  margin-left: auto;
+}
+.peek-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(145px, 2fr);
+  height: min(184px, 40vh);
+}
+.source {
+  overflow: auto;
+  margin: 0;
+  padding: 5px 8px;
+  background: var(--surface);
+  color: var(--code);
+  font-size: 0.95em;
+  white-space: pre;
+}
+.source small {
+  display: inline-block;
+  min-width: 3ch;
+  margin-right: 1ch;
+  color: var(--numbers);
+}
+.source mark {
+  background: var(--selection);
+  color: var(--code);
+  outline: 1px solid var(--focus);
+}
+.matches {
+  overflow: auto;
+  border-left: 1px solid var(--border);
+}
+.matches .group {
+  padding: 4px 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.matches button {
+  width: 100%;
+  text-align: left;
+  border-radius: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-left: 16px;
+}
+.matches [aria-selected='true'] {
+  background: var(--chosen);
+  color: var(--chosen-fg);
+}
+@media (max-width: 480px) {
+  #bar {
+    padding-left: 6px;
+  }
+}
+#bar #quick {
+  margin-left: auto;
+}
+#commands button {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  border-radius: 2px;
+}
+#commands kbd {
+  margin-left: auto;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+}
+#crumbs span:last-child::before {
+  content: '›  C#';
+  color: var(--type);
+  font-size: 11px;
+}
+.peek {
+  width: min(100%, calc(100vw - 60px));
+  font-family: -apple-system, 'Segoe UI', sans-serif;
+}
+.peek header {
+  height: 29px;
+  background: color-mix(in srgb, var(--focus) 9%, var(--popup));
+}
+.peek header span {
+  padding: 1px 5px;
+  font-size: 11px;
+  border-radius: 8px;
+  background: var(--hover);
+}
+.matches .group,
+.matches button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.matches .group {
+  position: sticky;
+  top: 0;
+  background: var(--popup);
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.matches .group::before {
+  content: 'C#';
+  font: 600 10px var(--mono);
+  color: var(--type);
+}
+.matches .group small,
+.matches button small {
+  color: var(--muted);
+  font: 11px var(--mono);
+}
+.matches .group small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: inherit;
+}
+.matches button {
+  padding-left: 26px;
+}
+.matches button small {
+  margin-left: auto;
+}
+.matches button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 720px) {
+  .peek-body {
+    height: min(250px, 51vh);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .matches {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+
+.cm-content .cs-sem-namespace { color: var(--code); }
+.cm-content :is(.cs-sem-class,.cs-sem-enum,.cs-sem-interface,.cs-sem-struct,.cs-sem-typeParameter) { color: var(--type); }
+.cm-content .cs-sem-method { color: var(--function); }
+.cm-content .cs-sem-field { color: light-dark(#70541c, #d6bd91); }
+.cm-content .cs-sem-parameter { color: light-dark(#144674, #9cdcfe); }
+.cm-content .cs-sem-property { color: light-dark(#6b416f, #d7aedb); }
+
+#external-definition { width: min(840px, 90vw); }
+#external-definition header { display: flex; justify-content: space-between; align-items: center; }
+#external-source .cm-editor { max-height: 65vh; }
+#external-source .cm-scroller { overflow: auto; }
