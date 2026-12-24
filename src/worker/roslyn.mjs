@@ -47,9 +47,25 @@ export class Roslyn {
       new StreamMessageReader(child.stdout),
       new StreamMessageWriter(child.stdin),
     )
-    let error = ''
+    let buffer = '', loadStart, warnings = 0
+    this.rpc.onNotification('window/logMessage', ({message}) => {
+      if (/^csharp-ls: Loading (solution|project)/.test(message)) {
+        loadStart = performance.now()
+        warnings = 0
+        log('loading workspace')
+      } else if (/^csharp-ls: Finished loading/.test(message)) {
+        log('workspace loaded' + (loadStart ? ' ' + Math.round(performance.now()-loadStart) + 'ms' : '') + ' diagnostics=' + warnings)
+      } else if (/msbuildWorkspace.Diagnostics/.test(message)) {
+        warnings++
+        if (warnings<=3) log('MSBuild ' + (message.includes('[Failure]') ? 'failure' : 'warning') +
+          ' ' + (message.match(/\b(?:MSB|NETSDK|NU)\d{4}\b/)?.[0] || 'during workspace load'))
+      }
+    })
     child.stderr.on('data', (chunk) => {
-      error = (error + chunk).slice(-2000)
+      const lines = (buffer + chunk).split(/\r?\n/)
+      buffer = lines.pop().slice(-512)
+      for (const line of lines)
+        if (/^orca-nav (missing-analyzers \d+|(?:decompile-fallback|failure) [A-Za-z]+Exception)$/.test(line)) log(line.slice(9))
     })
     const ended = (reason) => {
       if (this.closed) return
@@ -58,9 +74,12 @@ export class Roslyn {
       onExit(reason)
     }
     child.on('error', (e) => ended(e.message))
-    child.on('exit', () => ended(error || 'Roslyn stopped.'))
-    this.rpc.onError(([e]) => log(e.message))
-    this.rpc.onClose(() => ended(error || 'Roslyn disconnected.'))
+    child.on('exit', (code,signal) => {
+      if (!this.closed) log('Roslyn exited ' + (signal || code))
+      ended('Roslyn stopped. Check plugin logs and the installed .NET SDK.')
+    })
+    this.rpc.onError(() => log('Roslyn transport error'))
+    this.rpc.onClose(() => ended('Roslyn disconnected.'))
     this.rpc.onRequest('workspace/configuration', ({ items }) => items.map(() => ({})))
     this.rpc.onRequest('workspace/workspaceFolders', () => folders)
     for (const method of [

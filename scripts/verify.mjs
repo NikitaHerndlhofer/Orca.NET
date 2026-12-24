@@ -92,7 +92,6 @@ try {
     })
   }
   run(npm, ['ci', '--no-fund', '--no-audit'], scratch)
-  run(npm, ['run', 'setup:server'], scratch)
   run(npm, ['run', 'build'], scratch)
   const artifacts = [
     manifest.main,

@@ -24,9 +24,9 @@ const status = (message) => {
 }
 const showError = (error) => {
   const message = error.message || String(error)
-  if (message.includes('dotnet tool restore')) {
+  if (message.includes('C# navigation needs')) {
     $('recover').hidden = false
-    status($('picker').open ? message + ' Close this dialog and select Restore Roslyn.' : message)
+    status($('picker').open ? message + ' Close this dialog and retry.' : message)
   } else status(message)
 }
 const run =
@@ -484,7 +484,7 @@ async function findLocations(method, label, position, step, peek, includeDeclara
   navigationRequest?.abort()
   const request = (navigationRequest = new AbortController())
   if (sourceMode && method === 'implementationOrDefinition') label = 'Definitions'
-  const progress = 'Finding ' + label.toLowerCase() + '…'
+  const progress = method === 'implementationOrDefinition' ? 'Resolving symbol…' : 'Finding ' + label.toLowerCase() + '…'
   status(progress)
   // Keep both lookups under the same cancellation token and captured position.
   const preferImplementation = method === 'implementationOrDefinition'
@@ -493,6 +493,7 @@ async function findLocations(method, label, position, step, peek, includeDeclara
     method,
     {
       position,
+      ...(preferImplementation && !sourceMode ? { preferExternal: true } : {}),
       ...(method === 'references' ? { context: { includeDeclaration } } : {}),
     },
     request.signal,
@@ -787,10 +788,9 @@ async function start() {
     }
   }
   $('recover').onclick = run(async () => {
-    await call('restore')
     $('recover').hidden = true
     if (!bound) {
-      status('Roslyn restored. Select a symbol to navigate.')
+      await connect()
       return
     }
     sent = -1
@@ -831,7 +831,7 @@ async function start() {
     cancelColors()
     view.dispatch({ effects: setSemantic.of(Decoration.none) })
     sent = -1
-    $('recover').hidden = !reason?.includes('dotnet tool restore')
+    $('recover').hidden = !reason?.includes('C# navigation needs')
     recover(Error(reason || 'Roslyn disconnected. Reconnect to retry.'))
     if ($('recover').hidden) scheduleConnectionRetry()
   })

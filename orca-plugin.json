@@ -3,9 +3,9 @@
   "execution": "trusted-worker",
   "id": "dotnet-navigation",
   "name": ".NET Navigation",
-  "description": "Read and navigate C#, Razor, F#, Visual Basic and XAML in local .NET workspaces.",
+  "description": "Cmd-click a C# call to preview its implementations, follow references back to the caller, or inspect decompiled .NET runtime code. Explore Razor, F#, Visual Basic and XAML with read-only source navigation and syntax highlighting. Roslyn loads on demand using your .NET 10 or 11 SDK. No separate tools to install.",
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "engines": {
     "orca": ">=1.4.285"
   },
@@ -176,5 +176,33 @@
         ]
       }
     ]
-  }
+  },
+  "repository": "https://github.com/NikitaHerndlhofer/Orca.NET",
+  "icon": "docs/gallery/icon.png",
+  "cover": {
+    "path": "docs/gallery/cover.png",
+    "alt": "Orca.NET shows two C# implementations of Greet beside a preview of the selected method."
+  },
+  "screenshots": [
+    {
+      "path": "docs/gallery/implementations.png",
+      "alt": "The C# reader previews Welcome.Greet and lists both implementations in Greetings.cs.",
+      "caption": "Cmd-click a call, use the arrow keys to compare implementations, then press Enter to jump."
+    },
+    {
+      "path": "docs/gallery/framework.png",
+      "alt": "A read-only view shows the decompiled Console.WriteLine overload from the installed .NET runtime.",
+      "caption": "Inspect the framework method behind a call. Press Escape to return to your code."
+    },
+    {
+      "path": "docs/gallery/references.png",
+      "alt": "Peek References groups four uses of Greet by file and previews its interface declaration.",
+      "caption": "Find callers and declarations across projects with Shift+F12."
+    },
+    {
+      "path": "docs/gallery/search.png",
+      "alt": "Quick Open shows the Greet interface method and two implementations in the Greetings solution.",
+      "caption": "Press Cmd+P and type #Greet to search for symbols across the solution."
+    }
+  ]
 }

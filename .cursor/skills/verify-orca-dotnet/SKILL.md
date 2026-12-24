@@ -17,7 +17,7 @@ Run `npm run verify -- --doctor` to check the current checkout, tool versions, m
 
 ## Drive
 
-Read the [feature map](features/README.md). For focused runs in the checkout, run `npm ci`, `npm run setup:server`, `npm run build` and `npx playwright-core install chromium --only-shell` once. These commands regenerate files locally. Use the clean verification command first if preserving unreconciled outputs matters.
+Read the [feature map](features/README.md). For focused runs in the checkout, run `npm ci`, `npm run build` and `npx playwright-core install chromium --only-shell` once. These commands regenerate files locally. Use the clean verification command first if preserving unreconciled outputs matters.
 
 Use `node --test tests/navigation.test.mjs` for a quick drive. Wait for the read-only C# test to pass. It loads the sample solution, chooses a concrete implementation and checks which file opened. For screenshots, set `ORCA_VERIFY_DIR` to an existing absolute directory before the focused run.
 

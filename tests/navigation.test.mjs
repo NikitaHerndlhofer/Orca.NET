@@ -114,6 +114,23 @@ test('read-only C# reader navigates a two-project solution using clicks and shor
     ['Go to Definition','Go to Implementation','Find References','Peek Definition','Quick Open…','Go to Symbol in File…','Change connected file…'])
   await page.locator('#actions').click()
   const original = await readFile(path.join(root,file),'utf8')
+  await t.test('Cmd-click opens the matching framework overload and Escape returns to the caller', async () => {
+    const example = original + '\nclass Printer { void Print() => System.Console.WriteLine("Hi"); }'
+    await page.evaluate(text=>window.replace(text),example)
+    const method = page.locator('#editor .cs-sem-method').filter({hasText:/^WriteLine$/})
+    await method.click({modifiers:[mod]})
+    const dialog = page.locator('#external-definition')
+    await dialog.waitFor()
+    assert.match(await dialog.locator('h2').textContent(),/System.Console.*Decompiled/)
+    const source = dialog.locator('.cm-content')
+    assert.match(await source.innerText(), /Out\.WriteLine\(value\)/)
+    assert.equal(await source.getAttribute('contenteditable'),'false')
+    await source.press('Escape')
+    await dialog.waitFor({state:'hidden'})
+    await source.waitFor({state:'detached'})
+    assert.equal(await editor.evaluate(el=>el===document.activeElement),true)
+    assert.match(await editor.innerText(), /System.Console.WriteLine/)
+  })
   const large = original + '\nclass Tail {\n' +
     Array.from({length:1500},(_,i)=>'  int Field'+i+';').join('\n') +
     '\n  void LastMethod() {}\n}'

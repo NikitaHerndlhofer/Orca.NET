@@ -79,6 +79,11 @@ const packageDirectories = new Map()
 export async function roslynHostArgs(toolDir, signal) {
   signal?.throwIfAborted()
   const helpers = await helperDirectory(toolDir)
+  signal?.throwIfAborted()
+  const deps = path.join(helpers,'CSharpLanguageServer.deps.json')
+  if (await access(deps).then(()=>true, error=>{ if (error.code!=='ENOENT') throw error; return false }))
+    return ['exec','--depsfile',deps,'--runtimeconfig',path.join(helpers,'Orca.Roslyn.runtimeconfig.json'),path.join(helpers,'Orca.Roslyn.dll')]
+  // Compatibility for precompiled packages built before the private runtime layout.
   const manifest = JSON.parse(await readFile(path.join(toolDir, 'dotnet-tools.json'), 'utf8'))
   signal?.throwIfAborted()
   const cli = dotnet()

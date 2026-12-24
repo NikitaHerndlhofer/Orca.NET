@@ -4074,6 +4074,7 @@ import os from "node:os";
 import path2 from "node:path";
 async function buildHelpers(source2, output, artifacts) {
   const manifest = JSON.parse(await readFile(path2.join(source2, "dotnet-tools.json"), "utf8"));
+  const packages = path2.resolve(artifacts, "packages");
   const publish = (project, dest, properties = []) => run(dotnet(), [
     "publish",
     project,
@@ -4089,9 +4090,14 @@ async function buildHelpers(source2, output, artifacts) {
   await publish(
     "Orca.Roslyn.fsproj",
     path2.join(artifacts, "roslyn-host"),
-    ["-p:CSharpLsVersion=" + manifest.tools["csharp-ls"].version]
+    ["-p:CSharpLsVersion=" + manifest.tools["csharp-ls"].version, "-p:RestorePackagesPath=" + packages]
   );
+  const runtime = path2.join(packages, "csharp-ls", manifest.tools["csharp-ls"].version, "tools", "net10.0", "any");
   await mkdir(output, { recursive: true });
+  await cp(runtime, output, {
+    recursive: true,
+    filter: (file) => !file.endsWith(".resources.dll") && (process.platform === "win32" || path2.basename(file) !== "BuildHost-net472")
+  });
   for (const file of ["Orca.Roslyn.dll", "Orca.Roslyn.runtimeconfig.json"])
     await cp(path2.join(artifacts, "roslyn-host", file), path2.join(output, file));
   await cp(path2.join(source2, "dotnet-tools.json"), path2.join(output, "dotnet-tools.json"));
@@ -4102,7 +4108,7 @@ async function prepare(source2) {
   const manifest = JSON.parse(await readFile(path2.join(source2, "../orca-plugin.json"), "utf8"));
   const cache = process.platform === "win32" ? process.env.LOCALAPPDATA || os.homedir() : process.env.XDG_CACHE_HOME || path2.join(os.homedir(), process.platform === "darwin" ? "Library/Caches" : ".cache");
   const parent = path2.join(cache, "orca-dotnet", "helpers");
-  const dest = path2.join(parent, manifest.version);
+  const dest = path2.join(parent, manifest.version + "-private");
   if (existsSync2(path2.join(dest, "Orca.Roslyn.dll"))) return dest;
   await mkdir(parent, { recursive: true });
   const stage = await mkdtemp(path2.join(parent, ".build-"));
@@ -4116,7 +4122,7 @@ async function prepare(source2) {
     }
     return dest;
   } catch (error) {
-    throw new Error("C# helper setup failed. Install the .NET 10 or 11 SDK and check NuGet access.\n" + (error.stderr?.trim() || error.stdout?.trim() || error.message), { cause: error });
+    throw new Error("C# navigation needs a .NET 10 or 11 SDK and first-run NuGet access. Check both and retry.\n" + (error.stderr?.trim() || error.stdout?.trim() || error.message), { cause: error });
   } finally {
     await rm(stage, { recursive: true, force: true });
   }
@@ -4194,6 +4200,13 @@ var packageDirectories = /* @__PURE__ */ new Map();
 async function roslynHostArgs(toolDir2, signal) {
   signal?.throwIfAborted();
   const helpers = await helperDirectory(toolDir2);
+  signal?.throwIfAborted();
+  const deps = path3.join(helpers, "CSharpLanguageServer.deps.json");
+  if (await access(deps).then(() => true, (error) => {
+    if (error.code !== "ENOENT") throw error;
+    return false;
+  }))
+    return ["exec", "--depsfile", deps, "--runtimeconfig", path3.join(helpers, "Orca.Roslyn.runtimeconfig.json"), path3.join(helpers, "Orca.Roslyn.dll")];
   const manifest = JSON.parse(await readFile2(path3.join(toolDir2, "dotnet-tools.json"), "utf8"));
   signal?.throwIfAborted();
   const cli = dotnet();
@@ -4690,9 +4703,24 @@ var Roslyn = class {
       new import_node.StreamMessageReader(child.stdout),
       new import_node.StreamMessageWriter(child.stdin)
     );
-    let error = "";
+    let buffer = "", loadStart, warnings = 0;
+    this.rpc.onNotification("window/logMessage", ({ message }) => {
+      if (/^csharp-ls: Loading (solution|project)/.test(message)) {
+        loadStart = performance.now();
+        warnings = 0;
+        log("loading workspace");
+      } else if (/^csharp-ls: Finished loading/.test(message)) {
+        log("workspace loaded" + (loadStart ? " " + Math.round(performance.now() - loadStart) + "ms" : "") + " diagnostics=" + warnings);
+      } else if (/msbuildWorkspace.Diagnostics/.test(message)) {
+        warnings++;
+        if (warnings <= 3) log("MSBuild " + (message.includes("[Failure]") ? "failure" : "warning") + " " + (message.match(/\b(?:MSB|NETSDK|NU)\d{4}\b/)?.[0] || "during workspace load"));
+      }
+    });
     child.stderr.on("data", (chunk) => {
-      error = (error + chunk).slice(-2e3);
+      const lines = (buffer + chunk).split(/\r?\n/);
+      buffer = lines.pop().slice(-512);
+      for (const line of lines)
+        if (/^orca-nav (missing-analyzers \d+|(?:decompile-fallback|failure) [A-Za-z]+Exception)$/.test(line)) log(line.slice(9));
     });
     const ended = (reason) => {
       if (this.closed) return;
@@ -4701,9 +4729,12 @@ var Roslyn = class {
       onExit(reason);
     };
     child.on("error", (e) => ended(e.message));
-    child.on("exit", () => ended(error || "Roslyn stopped."));
-    this.rpc.onError(([e]) => log(e.message));
-    this.rpc.onClose(() => ended(error || "Roslyn disconnected."));
+    child.on("exit", (code, signal) => {
+      if (!this.closed) log("Roslyn exited " + (signal || code));
+      ended("Roslyn stopped. Check plugin logs and the installed .NET SDK.");
+    });
+    this.rpc.onError(() => log("Roslyn transport error"));
+    this.rpc.onClose(() => ended("Roslyn disconnected."));
     this.rpc.onRequest("workspace/configuration", ({ items }) => items.map(() => ({})));
     this.rpc.onRequest("workspace/workspaceFolders", () => folders);
     for (const method of [
@@ -4782,12 +4813,19 @@ var methods = /* @__PURE__ */ new Set([...navigation, "semanticTokens/range", "d
 var toolDir = fileURLToPath(new URL("./server/", import.meta.url));
 var shutdown;
 function createWorker(orca, serverDir = toolDir, startServer = (options) => new Roslyn(options)) {
+  const log = (message) => orca.log?.("[navigation] " + message);
+  const elapsed = (start) => Math.round(performance.now() - start) + "ms";
+  function failure(error) {
+    if (error?.name === "AbortError") return "cancelled";
+    const kind = /Internal error: ([A-Za-z]+Exception)\b/.exec(error?.message)?.[1];
+    return kind || (Number.isInteger(error?.code) ? "rpc " + error.code : "failed");
+  }
   const passive = /* @__PURE__ */ new Map(), readers = /* @__PURE__ */ new Map(), tabs = /* @__PURE__ */ new Map(), previews = /* @__PURE__ */ new Map(), editorRoutes = /* @__PURE__ */ new Map(), servers = /* @__PURE__ */ new Map(), choices = /* @__PURE__ */ new Map(), jumps = /* @__PURE__ */ new Map();
   const indexes = /* @__PURE__ */ new Map(), preparing = /* @__PURE__ */ new Map(), searches = /* @__PURE__ */ new Map(), lastTargets = /* @__PURE__ */ new Map();
   function indexFor(ws) {
     if (!indexes.has(ws.root)) {
       indexes.set(ws.root, workspaceIndex(ws.root, (changes) => {
-        refreshRestored(ws, changes).catch((error) => orca.log(error.message));
+        refreshRestored(ws, changes).catch((error) => log("workspace " + failure(error)));
       }));
     }
     return indexes.get(ws.root);
@@ -4827,7 +4865,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
           for (const asset of await graph(target)) changed.add(asset);
         } catch (error) {
           unknownTarget = true;
-          orca.log(error.message);
+          log("workspace " + failure(error));
         }
       }
     }
@@ -4838,7 +4876,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
           server.restoreInputs ??= graph(server.target);
           affected = (await server.restoreInputs).some((file) => changed.has(file));
         } catch (error) {
-          orca.log(error.message);
+          log("workspace " + failure(error));
           affected = true;
         }
       }
@@ -4859,6 +4897,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       if (server.pending || [...searches.values()].some((s) => s.page?.server === server)) return resetIdle(group, server);
       servers.delete(group);
       clearTimeout(server.idleTimer);
+      log("idle shutdown");
       server.stop();
       for (const tab of tabs.values()) if (tab.group === group) {
         tabs.delete(tab.id);
@@ -4880,11 +4919,13 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
       server = null;
     }
     if (!server) {
+      const started = performance.now();
+      log("starting Roslyn " + (/\.slnx?$/i.test(tab.target) ? "solution" : "project"));
       server = startServer({
         root: tab.ws.root,
         target: tab.target,
         toolDir: serverDir,
-        log: (message) => orca.log(message),
+        log,
         refresh: () => {
           for (const t of tabs.values()) if (t.group === group) post(t, "refresh", {});
         },
@@ -4896,6 +4937,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
             if (t.group === group) post(t, "disconnected", { reason: reason.slice(-500) });
         }
       });
+      server.ready?.then(() => log("Roslyn initialized " + elapsed(started)), (error) => log("Roslyn startup " + failure(error)));
       server.membership = membership;
       server.target = tab.target;
       server.root = tab.ws.root;
@@ -4964,6 +5006,8 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     return rows.filter((row2) => safe.has(row2.path)).map((row2) => ({ ...row2, path: safe.get(row2.path) }));
   }
   const register = (name, fn) => orca.panels.handle(name, async (input, { panel, signal }) => {
+    const start = performance.now();
+    const action = (name === "feature" || name === "sourceFeature") && methods.has(input?.method) ? input.method : name;
     try {
       const perDocument = panel.surface === "editor" && panel.documentId;
       const id = perDocument ? key(panel.id, panel.documentId) : panel.id;
@@ -4971,8 +5015,13 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
         editorRoutes.set(id, { panel: panel.id, instance: input.editorInstance });
       const value = await fn(input || {}, id, signal, panel);
       if (name === "close") editorRoutes.delete(id);
+      if (navigation.has(action) || ["prepare", "open", "search", "documentSymbol", "restore"].includes(action) || action === "semanticTokens/range" && performance.now() - start > 500) {
+        const count = Array.isArray(value) ? " results=" + value.length : value?.transfer ? " chunked" : "";
+        log(action + " " + elapsed(start) + count);
+      }
       return { value: value ?? null };
     } catch (e) {
+      log(action + " " + elapsed(start) + " " + failure(e));
       return { error: e.message || String(e), ...e.code === "unbound" ? { code: e.code } : {} };
     }
   });
@@ -5268,11 +5317,23 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     if (revision !== tab.revision) return null;
     await checkMembership(tab);
     const server = await service(tab);
-    let result = await server.request(method, tab.uri, params, signal);
+    const { preferExternal, ...request } = params;
+    const lookup = { textDocument: { uri: tab.uri }, position: params.position };
+    const external = method === "definition" || method === "implementation" && preferExternal ? await server.sendRequest("orca/externalDefinition", { ...lookup, metadataOnly: true }, signal) : null;
+    if (revision !== tab.revision || tabs.get(id) !== tab) return null;
+    let result;
+    if (external) {
+      log(external.title.includes("Decompiled") ? "framework decompiled" : "external metadata");
+      result = [{ path: external.title, range: external.range, source: external.source }];
+    } else if (method === "references") {
+      result = await server.sendRequest("orca/references", { ...lookup, context: params.context ?? { includeDeclaration: true } }, signal);
+    } else {
+      result = await server.request(method, tab.uri, request, signal);
+    }
     if (revision !== tab.revision || tabs.get(id) !== tab) return null;
     if (method === "semanticTokens/range" && result)
       result = { data: result.data, legend: server.tokenLegend };
-    if (navigation.has(method)) {
+    if (navigation.has(method) && !external) {
       result = await workspaceLocations(tab.ws, result, signal);
       if (method !== "definition" || !result.length) {
         const index = await indexFor(tab.ws).read();
@@ -5320,7 +5381,7 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
   function releaseSymbolPage(page) {
     if (!page || page.server.closed) return;
     page.server.sendRequest("orca/releaseSymbolPage", { token: page.token }).catch((error) => {
-      if (!page.server.closed) orca.log(error.message);
+      if (!page.server.closed) log("workspace " + failure(error));
     });
     retireWhenIdle(page.group, page.server);
   }
@@ -5440,16 +5501,10 @@ function createWorker(orca, serverDir = toolDir, startServer = (options) => new 
     const tab = readers.get(id) || binding(id);
     return openFile(tab.ws, rel, range, { target: tab.target });
   });
-  register(
-    "restore",
-    () => run(dotnet(), ["tool", "restore", "--tool-manifest", path7.join(serverDir, "dotnet-tools.json")], {
-      cwd: serverDir
-    }).then(() => true)
-  );
   function expireLease(id, tab) {
     tab.expiry = setTimeout(() => {
       if (previews.get(id) === tab) releasePreview(id);
-      else if (tabs.get(id) === tab) release(id, false).catch((e) => orca.log(e.message));
+      else if (tabs.get(id) === tab) release(id, false).catch((e) => log("release " + failure(e)));
     }, 1e4);
     tab.expiry.unref();
   }

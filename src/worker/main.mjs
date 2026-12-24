@@ -5,10 +5,8 @@ import { readFile, realpath, stat } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   candidates,
-  dotnet,
   inside,
   resolveFile,
-  run,
   findProjectTarget,
   restoreInputs,
 } from './workspace.mjs'
@@ -22,6 +20,13 @@ const toolDir = fileURLToPath(new URL('./server/', import.meta.url))
 let shutdown
 
 export function createWorker(orca, serverDir = toolDir, startServer = (options) => new Roslyn(options)) {
+  const log = message => orca.log?.('[navigation] ' + message)
+  const elapsed = start => Math.round(performance.now() - start) + 'ms'
+  function failure(error) {
+    if (error?.name === 'AbortError') return 'cancelled'
+    const kind = /Internal error: ([A-Za-z]+Exception)\b/.exec(error?.message)?.[1]
+    return kind || (Number.isInteger(error?.code) ? 'rpc ' + error.code : 'failed')
+  }
   const passive = new Map(), readers = new Map(), tabs = new Map(),
     previews = new Map(),
     editorRoutes = new Map(),
@@ -35,7 +40,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
   function indexFor(ws) {
     if (!indexes.has(ws.root)) {
       indexes.set(ws.root, workspaceIndex(ws.root, changes => {
-        refreshRestored(ws, changes).catch(error => orca.log(error.message))
+        refreshRestored(ws, changes).catch(error => log('workspace '+failure(error)))
       }))
     }
     return indexes.get(ws.root)
@@ -74,7 +79,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
           for (const asset of await graph(target)) changed.add(asset)
         } catch (error) {
           unknownTarget = true
-          orca.log(error.message)
+          log('workspace '+failure(error))
         }
       }
     }
@@ -85,7 +90,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
           server.restoreInputs ??= graph(server.target)
           affected = (await server.restoreInputs).some(file => changed.has(file))
         } catch (error) {
-          orca.log(error.message)
+          log('workspace '+failure(error))
           affected = true // An incomplete graph cannot rule out a changed reference.
         }
       }
@@ -107,6 +112,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
       if (server.pending || [...searches.values()].some(s => s.page?.server === server)) return resetIdle(group,server)
       servers.delete(group)
       clearTimeout(server.idleTimer)
+      log('idle shutdown')
       server.stop()
       for (const tab of tabs.values()) if (tab.group === group) {
         tabs.delete(tab.id)
@@ -128,11 +134,13 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
       server = null
     }
     if (!server) {
+      const started = performance.now()
+      log('starting Roslyn ' + (/\.slnx?$/i.test(tab.target) ? 'solution' : 'project'))
       server = startServer({
         root: tab.ws.root,
         target: tab.target,
         toolDir: serverDir,
-        log: (message) => orca.log(message),
+        log,
         refresh: () => {
           for (const t of tabs.values()) if (t.group === group) post(t, 'refresh', {})
         },
@@ -144,6 +152,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
             if (t.group === group) post(t, 'disconnected', { reason: reason.slice(-500) })
         },
       })
+      server.ready?.then(() => log('Roslyn initialized ' + elapsed(started)), error => log('Roslyn startup ' + failure(error)))
       server.membership = membership
       server.target = tab.target
       server.root = tab.ws.root
@@ -221,6 +230,9 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
   }
   const register = (name, fn) =>
     orca.panels.handle(name, async (input, { panel, signal }) => {
+      const start = performance.now()
+      const action = (name === 'feature' || name === 'sourceFeature') && methods.has(input?.method)
+        ? input.method : name
       try {
         const perDocument = panel.surface === 'editor' && panel.documentId
         const id = perDocument ? key(panel.id, panel.documentId) : panel.id
@@ -228,8 +240,14 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
           editorRoutes.set(id, { panel: panel.id, instance: input.editorInstance })
         const value = await fn(input || {}, id, signal, panel)
         if (name === 'close') editorRoutes.delete(id)
+        if (navigation.has(action) || ['prepare','open','search','documentSymbol','restore'].includes(action) ||
+            (action === 'semanticTokens/range' && performance.now()-start > 500)) {
+          const count = Array.isArray(value) ? ' results=' + value.length : value?.transfer ? ' chunked' : ''
+          log(action + ' ' + elapsed(start) + count)
+        }
         return { value: value ?? null }
       } catch (e) {
+        log(action + ' ' + elapsed(start) + ' ' + failure(e))
         return { error: e.message || String(e), ...(e.code === 'unbound' ? { code: e.code } : {}) }
       }
     })
@@ -535,11 +553,24 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     if (revision !== tab.revision) return null
     await checkMembership(tab)
     const server = await service(tab)
-    let result = await server.request(method, tab.uri, params, signal)
+    const { preferExternal, ...request } = params
+    const lookup = { textDocument: {uri:tab.uri}, position:params.position }
+    const external = method === 'definition' || (method === 'implementation' && preferExternal)
+      ? await server.sendRequest('orca/externalDefinition', {...lookup, metadataOnly:true}, signal) : null
+    if (revision !== tab.revision || tabs.get(id) !== tab) return null
+    let result
+    if (external) {
+      log(external.title.includes('Decompiled') ? 'framework decompiled' : 'external metadata')
+      result = [{path:external.title,range:external.range,source:external.source}]
+    } else if (method === 'references') {
+      result = await server.sendRequest('orca/references', {...lookup,context:params.context ?? {includeDeclaration:true}}, signal)
+    } else {
+      result = await server.request(method, tab.uri, request, signal)
+    }
     if (revision !== tab.revision || tabs.get(id) !== tab) return null
     if (method === 'semanticTokens/range' && result)
       result = { data: result.data, legend: server.tokenLegend }
-    if (navigation.has(method)) {
+    if (navigation.has(method) && !external) {
       result = await workspaceLocations(tab.ws, result, signal)
       if (method !== 'definition' || !result.length) {
         const index = await indexFor(tab.ws).read()
@@ -589,7 +620,7 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
   function releaseSymbolPage(page) {
     if (!page || page.server.closed) return
     page.server.sendRequest('orca/releaseSymbolPage', { token: page.token }).catch(error => {
-      if (!page.server.closed) orca.log(error.message)
+      if (!page.server.closed) log('workspace '+failure(error))
     })
     retireWhenIdle(page.group, page.server)
   }
@@ -715,15 +746,10 @@ export function createWorker(orca, serverDir = toolDir, startServer = (options) 
     const tab = readers.get(id) || binding(id)
     return openFile(tab.ws, rel, range, { target: tab.target })
   })
-  register('restore', () =>
-    run(dotnet(), ['tool', 'restore', '--tool-manifest', path.join(serverDir, 'dotnet-tools.json')], {
-      cwd: serverDir,
-    }).then(() => true),
-  )
   function expireLease(id, tab) {
     tab.expiry = setTimeout(() => {
       if (previews.get(id) === tab) releasePreview(id)
-      else if (tabs.get(id) === tab) release(id, false).catch((e) => orca.log(e.message))
+      else if (tabs.get(id) === tab) release(id, false).catch((e) => log('release '+failure(e)))
     }, 10000)
     tab.expiry.unref()
   }

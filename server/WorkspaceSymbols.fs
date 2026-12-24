@@ -26,7 +26,7 @@ let private find (context: RequestContext) (query: string) includeUri = async {
         match wf, solution with
         | Some loaded, Some solution when not (String.IsNullOrWhiteSpace name) ->
             let! symbols =
-                SymbolFinder.FindSourceDeclarationsWithPatternAsync(solution, name, SymbolFilter.TypeAndMember, cancellationToken = ct)
+                SymbolFinder.FindSourceDeclarationsWithPatternAsync(Navigation.searchable solution, name, SymbolFilter.TypeAndMember, cancellationToken = ct)
                 |> Async.AwaitTask
             let uris = Dictionary<_, _>()
             let toUri path =

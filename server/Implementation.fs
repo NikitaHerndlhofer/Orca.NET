@@ -90,11 +90,12 @@ let handle (context: RequestContext) (p: ImplementationParams) = async {
         match resolved with
         | Some(symbol, project, _) ->
             let! ct = Async.CancellationToken
+            let! symbol = Navigation.rebind solution project symbol p.TextDocument.Uri p.Position ct
             let target =
                 match symbol with
                 | :? IAliasSymbol as alias -> alias.Target :> ISymbol
                 | _ -> symbol
-            let! symbols = find solution target ct
+            let! symbols = find (Navigation.searchable solution) target ct
             let! locations, updates = workspaceFolderSymbolsLocations context.Config project symbols wf
             let rows =
                 locations

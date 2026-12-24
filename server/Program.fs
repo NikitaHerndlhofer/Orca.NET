@@ -22,7 +22,14 @@ let readOnly handler (actor: MailboxProcessor<ServerEvent>) (request: JsonRpcReq
     let mutable update = LspWorkspaceUpdate.Empty
     try
         let parameters = request.Params.Value |> LSPAny.fromJsonElement |> deserialize
-        let! locations, changes = handler ctx parameters
+        let! locations, changes = async {
+            try return! handler ctx parameters
+            with ex ->
+                let cause = ex.GetBaseException()
+                if not (request.CancellationTokenSource |> Option.exists (fun c -> c.IsCancellationRequested)) then
+                    Console.Error.WriteLine("orca-nav failure " + cause.GetType().Name)
+                return raise ex
+        }
         update <- changes
         return Ok (serialize locations).JsonElement
     finally
@@ -61,6 +68,7 @@ let startServer args =
         let calls, notifications = Server.configureRpcTransport config actor rpc
         calls
         |> Map.add "textDocument/implementation" (readOnly Implementation.handle actor)
+        |> Map.add "orca/references" (readOnly Navigation.references actor)
         |> Map.add "orca/contract" (readOnly Implementation.contract actor)
         |> Map.add "orca/documentOwner" (readOnly documentOwner actor)
         |> Map.add "orca/externalDefinition" (readOnly ExternalDefinition.handle actor)

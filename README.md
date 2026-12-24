@@ -26,10 +26,10 @@
 
 ## Install
 
-Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. With Orca running, install [version 1.0.0](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.0) from GitHub.
+Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. Find [.NET Navigation in the Orca directory](https://orca.dev/plugins/nikitaherndlhofer/orca.net) or install [version 1.0.1](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.1) from GitHub.
 
 ```sh
-orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.0
+orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.1
 ```
 
 Review the permissions and follow Orca’s approval prompt. Look for **.NET Navigation** in Settings → Plugins. Open a local file and choose its language view. Switch to **Source** to edit.
@@ -84,6 +84,16 @@ The other readers search saved files in the local workspace and need Orca to sup
 
 </details>
 
+## Framework navigation
+
+Orca.NET uses your existing .NET 10 or 11 SDK. The plugin prepares its pinned dependencies in a private cache on the first semantic lookup. No global tools, IDE extensions, or manual restore commands are needed for the plugin. Your project still needs its own dependencies. Basic syntax highlighting and source-based navigation work without launching .NET.
+
+Cmd-click a framework symbol to inspect the installed runtime’s decompiled type or member. The runtime version appears in the title and can differ from the project target. Metadata is the fallback. Use the explicit implementation command to search for implementations in your project.
+
+![Decompiled Console.WriteLine overload in the read-only reader](docs/gallery/framework.png)
+
+Use `orca plugin logs nikitaherndlhofer.dotnet-navigation` for a catalog installation. For a development install use the key shown by `orca plugin list`. The navigation logs include timing, result counts, and error categories.
+
 ## Performance and development
 
 [Reader startup measurements](docs/reader-startup.md) · [6,003-file benchmark](docs/navigation-performance.md) · [Verification guide](.cursor/skills/verify-orca-dotnet/SKILL.md)
@@ -95,7 +105,6 @@ Install Node.js 20 or later in addition to the prerequisites above. Run these co
 
 ```sh
 npm ci
-npm run setup:server
 npm run build
 npx playwright-core install chromium --only-shell
 npm test
