@@ -18,7 +18,7 @@
 
 ![Peek References groups four results by file and previews the selected caller.](docs/peek-references.png)
 
-4. Open Quick Open with <kbd>⌘</kbd> + <kbd>P</kbd> or <kbd>Ctrl</kbd> + <kbd>P</kbd>. Type `#Greet` to search for the symbol across the solution.
+4. Click the magnifying glass to open Quick Open. Type `#Greet` to search for the symbol across the solution.
 
 ![Quick Open shows Greet on the interface and both implementing classes.](docs/quick-open.png)
 
@@ -26,10 +26,10 @@
 
 ## Install
 
-Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. Find [Orca.NET in the Orca directory](https://orca.dev/plugins/nikitaherndlhofer/orca.net) or install [version 1.0.4](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.4) from GitHub.
+Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. Find [Orca.NET in the Orca directory](https://orca.dev/plugins/nikitaherndlhofer/orca.net) or install [version 1.0.5](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.5) from GitHub.
 
 ```sh
-orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.4
+orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.5
 ```
 
 Review the permissions and follow Orca’s approval prompt. Look for **.NET for Orca** in Settings → Plugins. Open a local file and choose its language view. Switch to **Source** to edit.
@@ -44,20 +44,17 @@ Restore your project dependencies, then Cmd-click a method call. Roslyn loads on
 ## Keyboard shortcuts
 
 
-| Action               | macOS         | Windows and Linux       |
-| -------------------- | ------------- | ----------------------- |
-| Follow a symbol      | ⌘ Click       | Ctrl + Click            |
-| Go to declaration    | ⌘ B or F12    | Ctrl + B or F12         |
-| Go to implementation | ⌥ ⌘ B         | Ctrl + Alt + B          |
-| Find references      | ⇧ F12 or ⌥ F7 | Shift + F12 or Alt + F7 |
-| Peek declaration     | ⌥ F12         | Alt + F12               |
-| File outline         | ⇧ ⌘ O         | Ctrl + Shift + O        |
-| Quick Open           | ⌘ P           | Ctrl + P                |
+| Action | macOS | Windows and Linux |
+| --- | --- | --- |
+| Follow a symbol | ⌘ Click | Ctrl + Click |
+| Go to declaration | ⇧ ⌘ Click or F12 | Ctrl + Shift + Click or F12 |
+| Find references | ⇧ F12 | Shift + F12 |
 
+In C#, following a symbol opens its implementation or falls back to its declaration. In the other readers, it opens the declaration.
 
-In C#, a modified click looks for implementations first and falls back to the declaration. Hold **Shift** as well to go straight to the declaration. In the other readers, a modified click follows the declaration.
+**Right-click** a symbol or open **•••** to choose an implementation, peek at a declaration, or browse the file outline. When multiple matches appear, use the arrow keys to preview them, **Enter** to open one, or **Escape** to dismiss the list.
 
-Right-click a symbol for the navigation menu. When multiple matches appear, use the arrow keys to preview them, **Enter** to open one, or **Escape** to dismiss the list.
+**Click the magnifying glass** for the plugin’s Quick Open. Cmd+P and Ctrl+P stay with Orca’s Go to File.
 
 ## Language support
 

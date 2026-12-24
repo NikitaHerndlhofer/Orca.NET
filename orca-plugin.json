@@ -5,7 +5,7 @@
   "name": ".NET for Orca",
   "description": "Follow a C# call from caller to implementation and into the .NET runtime. Preview references, search your solution and read decompiled code with Roslyn on demand. Orca.NET also highlights Razor, F#, Visual Basic and XAML and follows component parameters and bindings.",
   "license": "MIT",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "engines": {
     "orca": ">=1.4.285"
   },
@@ -202,7 +202,7 @@
     {
       "path": "docs/gallery/search.png",
       "alt": "Quick Open shows the Greet interface method and two implementations in the Greetings solution.",
-      "caption": "Press Cmd+P and type #Greet to search for symbols across the solution."
+      "caption": "Click the magnifying glass and type #Greet to search for symbols across the solution."
     }
   ]
 }

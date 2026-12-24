@@ -10,7 +10,7 @@ Open App/Caller.cs in the Greetings solution. Select Load Roslyn and Cmd+click G
 
 ## Driving it with Playwright and Node
 
-Run `node --test tests/navigation.test.mjs tests/language.test.mjs tests/cold.test.mjs`. Use ArrowDown and Enter on the two implementation choices. Confirm Core/Greetings.cs opens. Cmd+B opens Core/IGreeting.cs. Alt+F12 previews Greet. Cmd+Shift+O selects Run after filtering. Compare the preview with implementations.png.
+Run `node --test tests/navigation.test.mjs tests/language.test.mjs tests/cold.test.mjs`. Use ArrowDown and Enter on the two implementation choices. Confirm Core/Greetings.cs opens. F12 opens Core/IGreeting.cs. Right-click Greet and choose Peek Definition. Use Go to Symbol in File from the menu and filter for Run. Compare the preview with implementations.png.
 
 ## Gotchas
 

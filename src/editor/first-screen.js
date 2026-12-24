@@ -39,7 +39,7 @@ window.readerSession
     fragment.append(text.slice(offset))
     box.append(fragment)
     box.onmousedown = (e) => {
-      if (!(e.metaKey || e.ctrlKey)) return
+      if (e.button !== 0 || e.altKey || !(navigator.platform.includes('Mac') ? e.metaKey : e.ctrlKey)) return
       const point = document.caretPositionFromPoint(e.clientX, e.clientY)
       if (!point || !box.contains(point.offsetNode)) return
       const range = document.createRange()
@@ -47,7 +47,6 @@ window.readerSession
       range.setEnd(point.offsetNode, point.offset)
       window.readerJump = {
         offset: range.toString().length,
-        alt: e.altKey,
         shift: e.shiftKey,
         text: session.value,
       }

@@ -619,13 +619,9 @@ function menu(x, y) {
     const button = document.createElement('button')
     button.setAttribute('role', 'menuitem')
     button.textContent = label
-    const mod = navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'
     const hint = {
-      'Go to Definition': mod + 'B',
-      'Go to Implementation': mod + (mod === '⌘' ? '⌥B' : 'Alt+B'),
-      'Find References': 'Alt+F7',
-      'Peek Definition': 'Alt+F12',
-      'Quick Open…': mod + 'P',
+      'Go to Definition': 'F12',
+      'Find References': 'Shift+F12',
     }[label]
     if (hint) {
       const shortcut = document.createElement('kbd')
@@ -688,26 +684,18 @@ async function start() {
         EditorView.contentAttributes.of({ tabindex: '0', 'aria-readonly': 'true' }),
         Prec.highest(
           keymap.of([
-            shortcut('Mod-Shift-o', fileOutline),
-            shortcut('Mod-b', actions[0][1]),
-            shortcut('Mod-Alt-b', actions[1][1]),
-            shortcut('Alt-F7', actions[2][1]),
             shortcut('F12', actions[0][1]),
-            shortcut('Mod-F12', actions[1][1]),
             shortcut('Shift-F12', actions[2][1]),
-            shortcut('Alt-F12', actions[3][1]),
-            shortcut('Mod-p', openSearch),
           ]),
         ),
         EditorView.domEventHandlers({
           mousedown(e, v) {
-            if (e.button !== 0 || !(navigator.platform.includes('Mac') ? e.metaKey : e.ctrlKey)) return false
+            if (e.button !== 0 || e.altKey || !(navigator.platform.includes('Mac') ? e.metaKey : e.ctrlKey)) return false
             const pos = v.posAtCoords({ x: e.clientX, y: e.clientY })
             if (pos == null || !v.state.wordAt(pos)) return false
             e.preventDefault()
             v.dispatch({ selection: { anchor: pos } })
-            if (e.altKey) run(actions[1][1])()
-            else if (e.shiftKey) run(actions[0][1])()
+            if (e.shiftKey) run(actions[0][1])()
             else run(() => navigate('implementationOrDefinition', 'Implementations'))()
             return true
           },
@@ -933,7 +921,7 @@ async function start() {
   delete window.readerJump
   if (jump && session.value === jump.text && jump.offset <= view.state.doc.length) {
     view.dispatch({ selection:{anchor:jump.offset} })
-    run(() => navigate(jump.alt ? 'implementation' : jump.shift ? 'definition' : 'implementationOrDefinition',
+    run(() => navigate(jump.shift ? 'definition' : 'implementationOrDefinition',
       jump.shift ? 'Definitions' : 'Implementations'))()
   }
   window.addEventListener(

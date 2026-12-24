@@ -107,7 +107,19 @@ test('all packaged readers', { timeout: 90000 }, async (t) => {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
         assert.deepEqual(requests, ['reader'])
         if (proof) await page.screenshot({ path: path.join(proof, editor.id + '-' + colorScheme + '.png') })
-        await content.press(mod + '+p')
+        // A focused reader must leave Orca's own bindings and retired aliases alone.
+        await page.evaluate(() => {
+          window.claimed = []
+          document.querySelector('.cm-content').addEventListener('keydown', e => {
+            if (e.defaultPrevented) window.claimed.push(e.code)
+          })
+        })
+        for (const key of [mod+'+b',mod+'+Alt+b',mod+'+p',mod+'+Shift+o','Alt+F7','Alt+F12',mod+'+F12'])
+          await content.press(key)
+        assert.deepEqual(await page.evaluate(() => window.claimed), [])
+        assert.deepEqual(requests, ['reader'])
+        assert.equal(await page.locator('dialog[open], .peek').count(),0)
+        await page.getByRole('button', { name: 'Quick Open' }).click()
         const box = page.getByRole('combobox', { name: 'Search files or symbols' })
         await box.fill('MissingFixture')
         await page.getByText(/No matches/).waitFor()

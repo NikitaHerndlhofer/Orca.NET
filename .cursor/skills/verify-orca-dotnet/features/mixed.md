@@ -6,7 +6,7 @@ Blazor component parameters, nested XAML binding contexts, F# declarations, Visu
 
 ## How to get to it (user POV)
 
-Cmd+click Card and Title in Page.razor. Follow Caption in Panel.xaml. In Client.vb, use Cmd+B on doubleIt.
+Cmd+click Card and Title in Page.razor. Follow Caption in Panel.xaml. In Client.vb, use F12 on doubleIt.
 
 ## Driving it with Playwright and Node
 
