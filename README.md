@@ -26,13 +26,13 @@
 
 ## Install
 
-Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. Find [.NET Navigation in the Orca directory](https://orca.dev/plugins/nikitaherndlhofer/orca.net) or install [version 1.0.1](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.1) from GitHub.
+Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. Find [Orca.NET in the Orca directory](https://orca.dev/plugins/nikitaherndlhofer/orca.net) or install [version 1.0.2](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.2) from GitHub.
 
 ```sh
-orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.1
+orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.2
 ```
 
-Review the permissions and follow Orca’s approval prompt. Look for **.NET Navigation** in Settings → Plugins. Open a local file and choose its language view. Switch to **Source** to edit.
+Review the permissions and follow Orca’s approval prompt. Look for **Orca.NET** in Settings → Plugins. Open a local file and choose its language view. Switch to **Source** to edit.
 
 > [!IMPORTANT]
 > Open only trusted workspaces. The plugin runs a worker under your account, opens files in Orca, and uses MSBuild to evaluate projects. The first C# semantic lookup builds a helper and requires NuGet access.

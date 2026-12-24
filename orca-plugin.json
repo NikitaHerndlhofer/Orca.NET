@@ -2,10 +2,10 @@
   "manifestVersion": 2,
   "execution": "trusted-worker",
   "id": "dotnet-navigation",
-  "name": ".NET Navigation",
+  "name": "Orca.NET",
   "description": "Cmd-click a C# call to preview its implementations, follow references back to the caller, or inspect decompiled .NET runtime code. Explore Razor, F#, Visual Basic and XAML with read-only source navigation and syntax highlighting. Roslyn loads on demand using your .NET 10 or 11 SDK. No separate tools to install.",
   "license": "MIT",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "engines": {
     "orca": ">=1.4.285"
   },
