@@ -26,10 +26,10 @@
 
 ## Install
 
-Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. Find [Orca.NET in the Orca directory](https://orca.dev/plugins/nikitaherndlhofer/orca.net) or install [version 1.0.3](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.3) from GitHub.
+Use Orca Desktop 1.4.285 or later and the .NET 10 or 11 SDK. Find [Orca.NET in the Orca directory](https://orca.dev/plugins/nikitaherndlhofer/orca.net) or install [version 1.0.4](https://github.com/NikitaHerndlhofer/Orca.NET/releases/tag/v1.0.4) from GitHub.
 
 ```sh
-orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.3
+orca plugin install NikitaHerndlhofer/Orca.NET@v1.0.4
 ```
 
 Review the permissions and follow Orca’s approval prompt. Look for **.NET for Orca** in Settings → Plugins. Open a local file and choose its language view. Switch to **Source** to edit.

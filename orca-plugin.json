@@ -3,9 +3,9 @@
   "execution": "trusted-worker",
   "id": "dotnet-navigation",
   "name": ".NET for Orca",
-  "description": "Cmd-click a C# call to preview its implementations, follow references back to the caller, or inspect decompiled .NET runtime code. Orca.NET also highlights Razor, F#, Visual Basic and XAML and follows component parameters and typed bindings. Roslyn loads on demand using your .NET 10 or 11 SDK. No separate tools to install.",
+  "description": "Follow a C# call from caller to implementation and into the .NET runtime. Preview references, search your solution and read decompiled code with Roslyn on demand. Orca.NET also highlights Razor, F#, Visual Basic and XAML and follows component parameters and bindings.",
   "license": "MIT",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "engines": {
     "orca": ">=1.4.285"
   },
